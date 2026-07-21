@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function role() {
+      return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isBureau() { return role() in ['superadmin','bureau']; }
+    function isAdmin()  { return role() == 'superadmin'; }
+
+    match /settings/{id} { allow read: if request.auth != null; allow write: if isAdmin(); }
+    match /users/{uid}   { allow read: if request.auth != null; allow write: if isAdmin(); }
+    match /members/{id}     { allow read, write: if isBureau(); }
+    match /cotisations/{id}  { allow read, write: if isBureau(); }
+    match /events/{id}       { allow read: if request.auth != null; allow write: if isBureau(); }
+    match /annonces/{id}     { allow read: if request.auth != null; allow write: if isBureau(); }
+    match /gallery/{id}      { allow read: if request.auth != null; allow write: if isBureau(); }
+  }
+}
