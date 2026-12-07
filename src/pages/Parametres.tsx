@@ -191,7 +191,7 @@ export function Parametres() {
               onChange={(e) => setBrandForm({ ...brandForm, currency: e.target.value })}
             >
               <option value="USD">USD (dollar)</option>
-              <option value="XOF">XOF (FCFA)</option>
+              <option value="XOF">CFA (franc CFA)</option>
               <option value="EUR">EUR (euro)</option>
               <option value="CAD">CAD (dollar canadien)</option>
             </Select>
@@ -200,7 +200,7 @@ export function Parametres() {
             <Label htmlFor="p-pay">Méthodes de paiement (séparées par une virgule)</Label>
             <Input
               id="p-pay"
-              placeholder="Espèces, Zelle, Wave, Orange Money…"
+              placeholder="Espèces, Wave, Orange Money, MTN…"
               value={paymentText}
               onChange={(e) => setPaymentText(e.target.value)}
             />

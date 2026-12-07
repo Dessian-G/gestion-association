@@ -20,7 +20,7 @@ export default defineConfig({
         // Valeurs par défaut de brand.ts (le manifeste est figé au build ; le nom saisi dans
         // Paramètres s'affiche dans l'app mais pas sous l'icône installée).
         name: brand.associationName,
-        short_name: brand.associationName.slice(0, 12),
+        short_name: brand.associationName.split(/[:—–-]/)[0].trim().slice(0, 12),
         description: "Gestion d'association — membres, cotisations, événements",
         theme_color: brand.colors.primary,
         lang: 'fr',

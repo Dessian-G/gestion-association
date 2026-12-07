@@ -18,7 +18,15 @@ export function currentYear(): string {
   return String(new Date().getFullYear())
 }
 
+// Libellé court affiché à l'écran : « CFA » pour le franc CFA (XOF/XAF), sinon le code ISO.
+export function currencyLabel(currency: string): string {
+  return currency === 'XOF' || currency === 'XAF' ? 'CFA' : currency
+}
+
 export function formatMoney(amount: number, currency: string): string {
+  if (currency === 'XOF' || currency === 'XAF') {
+    return `${Math.round(amount || 0).toLocaleString('fr-FR')} CFA`
+  }
   try {
     return new Intl.NumberFormat('fr-FR', {
       style: 'currency',

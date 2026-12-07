@@ -1,13 +1,13 @@
 import type { BrandConfig } from '../types/index.ts'
 
 export const brand: BrandConfig = {
-  associationName: "Nom de l'Association",
+  associationName: 'ADEG : Association Des Enfants Guiro',
   logoUrl: '',
   colors: { primary: '#0F766E', secondary: '#F59E0B' },
-  currency: 'USD',
+  currency: 'XOF',
   locale: 'fr',
-  paymentMethods: ['Espèces', 'Zelle'],
+  paymentMethods: ['Espèces', 'Wave'],
   // Indicatif ajouté aux numéros saisis sans "+" ni "00" (1 = USA/Canada, 225 = Côte d'Ivoire…)
-  defaultCountryCode: '1',
+  defaultCountryCode: '225',
   contact: { email: '', whatsapp: '' },
 }

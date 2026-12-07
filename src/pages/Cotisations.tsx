@@ -6,7 +6,7 @@ import { useMembers } from '../hooks/useMembers'
 import { useAuth } from '../contexts/AuthContext'
 import { useBrand } from '../contexts/BrandContext'
 import { useOnline } from '../hooks/useOnline'
-import { formatMoney, today, currentMonth } from '../lib/format'
+import { currencyLabel, formatMoney, today, currentMonth } from '../lib/format'
 import type { Cotisation, CotisationStatut, CotisationType, Member } from '../types'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -259,13 +259,13 @@ export function Cotisations() {
             />
           </div>
           <div>
-            <Label htmlFor="c-montant">Montant dû ({brand.currency})</Label>
+            <Label htmlFor="c-montant">Montant ({currencyLabel(brand.currency)})</Label>
             <Input
               id="c-montant"
               type="number"
               inputMode="decimal"
               min="0"
-              step="0.01"
+              step={brand.currency === "XOF" ? "1" : "0.01"}
               required
               value={form.montant}
               onChange={(e) => setForm({ ...form, montant: e.target.value })}
@@ -287,13 +287,13 @@ export function Cotisations() {
           </div>
           {showMontantPaye && (
             <div>
-              <Label htmlFor="c-paye">Montant reçu ({brand.currency})</Label>
+              <Label htmlFor="c-paye">Montant reçu ({currencyLabel(brand.currency)})</Label>
               <Input
                 id="c-paye"
                 type="number"
                 inputMode="decimal"
                 min="0"
-                step="0.01"
+                step={brand.currency === "XOF" ? "1" : "0.01"}
                 required
                 value={form.montantPaye}
                 onChange={(e) => setForm({ ...form, montantPaye: e.target.value })}
@@ -332,7 +332,7 @@ export function Cotisations() {
             </>
           )}
           <div className="sm:col-span-3">
-            <Label htmlFor="c-note">Note / référence (ex : n° de transaction Zelle)</Label>
+            <Label htmlFor="c-note">Note / référence (ex : n° de transaction Wave)</Label>
             <Input id="c-note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
           {formError && <p className="text-sm text-red-600 sm:col-span-3">{formError}</p>}
