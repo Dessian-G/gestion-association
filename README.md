@@ -62,6 +62,5 @@ Connecte le repo GitHub à Vercel, renseigne les mêmes variables d'environnemen
   membres en retard de cotisation pour les relances.
 - **Vercel** : `vercel.json` renvoie toutes les routes vers `index.html` (sinon 404 au rechargement
   d'une page comme `/membres`). `VITE_CLOUDINARY_UPLOAD_PRESET` doit aussi être défini sur Vercel.
-- Icônes PWA (`public/pwa-192x192.png`, `public/pwa-512x512.png`) et logo (`public/logo.png`) sont
-  **à fournir** — ce sont des placeholders manquants pour l'instant, remplace-les par les visuels de
-  l'association avant mise en production.
+- Icônes PWA, favicon et `public/logo.jpg` générés depuis le logo ADEG (`Bureau/ADEG.jpg`). Pour
+  une autre association : remplacer ces fichiers et les couleurs de `src/config/brand.ts`.

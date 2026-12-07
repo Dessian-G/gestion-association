@@ -2,8 +2,9 @@ import type { BrandConfig } from '../types/index.ts'
 
 export const brand: BrandConfig = {
   associationName: 'ADEG : Association Des Enfants Guiro',
-  logoUrl: '',
-  colors: { primary: '#0F766E', secondary: '#F59E0B' },
+  logoUrl: '/logo.jpg',
+  // Vert et orange du logo ADEG
+  colors: { primary: '#175818', secondary: '#F27E0D' },
   currency: 'XOF',
   locale: 'fr',
   paymentMethods: ['Espèces', 'Wave'],

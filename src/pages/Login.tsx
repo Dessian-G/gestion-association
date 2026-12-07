@@ -40,11 +40,11 @@ export function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-sm">
-        <div className="mb-4">
-          <BrandMark size={48} />
+        <div className="mb-6 flex flex-col items-center text-center">
+          <BrandMark size={112} />
+          <h1 className="mt-3 text-lg font-semibold text-gray-900">{brand.associationName}</h1>
+          <p className="text-sm text-gray-500">Connexion bureau</p>
         </div>
-        <h1 className="mb-1 text-lg font-semibold text-gray-900">{brand.associationName}</h1>
-        <p className="mb-6 text-sm text-gray-500">Connexion bureau</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label htmlFor="email">Email</Label>
