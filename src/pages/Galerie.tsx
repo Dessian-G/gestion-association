@@ -3,6 +3,8 @@ import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useGallery } from '../hooks/useGallery'
 import { uploadImage } from '../lib/cloudinary'
+import { today } from '../lib/format'
+import { firebaseErrorMessage } from '../lib/firebaseErrors'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
@@ -14,29 +16,36 @@ export function Galerie() {
   const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [filterAlbum, setFilterAlbum] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   const albums = useMemo(
     () => Array.from(new Set(items.map((i) => i.album).filter(Boolean))) as string[],
     [items],
   )
 
-  const filtered = filterAlbum ? items.filter((i) => i.album === filterAlbum) : items
+  const filtered = (filterAlbum ? items.filter((i) => i.album === filterAlbum) : items)
+    .slice()
+    .sort((a, b) => b.dateAjout.localeCompare(a.dateAjout))
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!file) return
     setSaving(true)
+    setError(null)
     try {
       const imageUrl = await uploadImage(file)
       await addDoc(collection(db, 'gallery'), {
         titre,
         imageUrl,
         album: album || null,
-        dateAjout: new Date().toISOString().slice(0, 10),
+        dateAjout: today(),
       })
       setTitre('')
       setAlbum('')
       setFile(null)
+      ;(e.target as HTMLFormElement).reset()
+    } catch (err) {
+      setError(firebaseErrorMessage(err, "Échec de l'envoi de la photo."))
     } finally {
       setSaving(false)
     }
@@ -60,7 +69,12 @@ export function Galerie() {
           </div>
           <div>
             <Label>Album (optionnel)</Label>
-            <Input value={album} onChange={(e) => setAlbum(e.target.value)} />
+            <Input list="albums" value={album} onChange={(e) => setAlbum(e.target.value)} />
+            <datalist id="albums">
+              {albums.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
           </div>
           <div>
             <Label>Photo</Label>
@@ -72,6 +86,7 @@ export function Galerie() {
               className="text-sm"
             />
           </div>
+          {error && <p className="text-sm text-red-600 sm:col-span-3">{error}</p>}
           <div className="sm:col-span-3">
             <Button type="submit" disabled={saving || !file}>
               {saving ? 'Envoi…' : 'Ajouter'}
@@ -102,11 +117,13 @@ export function Galerie() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((item) => (
             <div key={item.id} className="group relative overflow-hidden rounded-lg">
-              <img src={item.imageUrl} alt={item.titre} className="h-40 w-full object-cover" />
-              <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 transition group-hover:opacity-100">
+              <a href={item.imageUrl} target="_blank" rel="noreferrer">
+                <img src={item.imageUrl} alt={item.titre} loading="lazy" className="h-40 w-full object-cover" />
+              </a>
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-2 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                 <p className="truncate text-xs text-white">{item.titre}</p>
                 <button
-                  className="mt-1 self-start text-xs text-red-300 hover:underline"
+                  className="pointer-events-auto mt-1 self-start text-xs text-red-300 hover:underline"
                   onClick={() => handleDelete(item.id)}
                 >
                   Supprimer

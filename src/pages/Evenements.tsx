@@ -3,6 +3,8 @@ import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useEvents } from '../hooks/useEvents'
 import { uploadImage } from '../lib/cloudinary'
+import { formatDate, today } from '../lib/format'
+import { firebaseErrorMessage } from '../lib/firebaseErrors'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Textarea } from '../components/ui/Input'
@@ -15,12 +17,17 @@ export function Evenements() {
   const [form, setForm] = useState(emptyForm)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date))
+  const t = today()
+  const upcoming = events.filter((e) => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))
+  const past = events.filter((e) => e.date < t).sort((a, b) => b.date.localeCompare(a.date))
+  const sorted = [...upcoming, ...past]
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSaving(true)
+    setError(null)
     try {
       let imageUrl: string | undefined
       if (imageFile) imageUrl = await uploadImage(imageFile)
@@ -33,6 +40,8 @@ export function Evenements() {
       setForm(emptyForm)
       setImageFile(null)
       setShowForm(false)
+    } catch (err) {
+      setError(firebaseErrorMessage(err, "Erreur lors de l'enregistrement."))
     } finally {
       setSaving(false)
     }
@@ -97,6 +106,7 @@ export function Evenements() {
                 className="text-sm"
               />
             </div>
+            {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
             <div className="sm:col-span-2">
               <Button type="submit" disabled={saving}>
                 {saving ? 'Enregistrement…' : 'Enregistrer'}
@@ -113,15 +123,16 @@ export function Evenements() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((e) => (
-            <Card key={e.id}>
+            <Card key={e.id} className={e.date < t ? 'opacity-60' : ''}>
               {e.imageUrl && (
                 <img src={e.imageUrl} alt={e.titre} className="mb-3 h-32 w-full rounded-lg object-cover" />
               )}
               <h3 className="font-semibold text-gray-900">{e.titre}</h3>
               <p className="text-sm text-gray-500">
-                {e.date} · {e.lieu}
+                {formatDate(e.date)} · {e.lieu}
+                {e.date < t && ' · passé'}
               </p>
-              {e.description && <p className="mt-2 text-sm text-gray-600">{e.description}</p>}
+              {e.description && <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{e.description}</p>}
               <button
                 className="mt-3 text-sm text-red-600 hover:underline"
                 onClick={() => handleDelete(e.id)}

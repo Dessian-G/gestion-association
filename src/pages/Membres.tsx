@@ -3,6 +3,10 @@ import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestor
 import { db } from '../lib/firebase'
 import { useMembers } from '../hooks/useMembers'
 import { uploadImage } from '../lib/cloudinary'
+import { formatPhone } from '../lib/whatsapp'
+import { formatDate, today } from '../lib/format'
+import { useBrand } from '../contexts/BrandContext'
+import { useOnline } from '../hooks/useOnline'
 import type { Member, MemberStatut } from '../types'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -14,11 +18,13 @@ const emptyForm = {
   nom: '',
   telephone: '',
   email: '',
-  dateAdhesion: new Date().toISOString().slice(0, 10),
+  dateAdhesion: today(),
   statut: 'actif' as MemberStatut,
 }
 
 export function Membres() {
+  const brand = useBrand()
+  const online = useOnline()
   const { data: members, loading } = useMembers()
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -26,12 +32,17 @@ export function Membres() {
   const [form, setForm] = useState(emptyForm)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [filterStatut, setFilterStatut] = useState<'' | MemberStatut>('')
 
-  const filtered = members.filter((m) => {
-    const q = search.trim().toLowerCase()
-    if (!q) return true
-    return `${m.prenom} ${m.nom} ${m.telephone}`.toLowerCase().includes(q)
-  })
+  const filtered = members
+    .filter((m) => {
+      if (filterStatut && m.statut !== filterStatut) return false
+      const q = search.trim().toLowerCase()
+      if (!q) return true
+      return `${m.prenom} ${m.nom} ${m.telephone} ${m.email}`.toLowerCase().includes(q)
+    })
+    .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`))
 
   function startEdit(member: Member) {
     setEditingId(member.id)
@@ -43,46 +54,60 @@ export function Membres() {
       dateAdhesion: member.dateAdhesion,
       statut: member.statut,
     })
+    setPhotoFile(null)
+    setFormError(null)
     setShowForm(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function startCreate() {
     setEditingId(null)
     setForm(emptyForm)
     setPhotoFile(null)
+    setFormError(null)
     setShowForm(true)
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSaving(true)
+    setFormError(null)
     try {
       let photoUrl: string | undefined
       if (photoFile) {
         photoUrl = await uploadImage(photoFile)
       }
 
+      const data = {
+        ...form,
+        prenom: form.prenom.trim(),
+        nom: form.nom.trim(),
+        email: form.email.trim(),
+        telephone: formatPhone(form.telephone, brand.defaultCountryCode),
+        ...(photoUrl ? { photoUrl } : {}),
+      }
+
       if (editingId) {
-        await updateDoc(doc(db, 'members', editingId), {
-          ...form,
-          ...(photoUrl ? { photoUrl } : {}),
-        })
+        await updateDoc(doc(db, 'members', editingId), data)
       } else {
-        await addDoc(collection(db, 'members'), {
-          ...form,
-          ...(photoUrl ? { photoUrl } : {}),
-        })
+        await addDoc(collection(db, 'members'), data)
       }
       setShowForm(false)
       setPhotoFile(null)
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.")
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Supprimer ce membre ?')) return
-    await deleteDoc(doc(db, 'members', id))
+  async function handleDelete(member: Member) {
+    const ok = confirm(
+      `Supprimer ${member.prenom} ${member.nom} ?\n\nSes cotisations restent dans l'historique. ` +
+        'Pour garder la fiche sans la compter, passe plutôt son statut à « Inactif ».',
+    )
+    if (!ok) return
+    await deleteDoc(doc(db, 'members', member.id))
   }
 
   return (
@@ -92,11 +117,23 @@ export function Membres() {
         <Button onClick={startCreate}>+ Ajouter un membre</Button>
       </div>
 
-      <Input
-        placeholder="Rechercher un membre (nom, téléphone)…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Input
+          placeholder="Rechercher un membre (nom, téléphone, email)…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Select
+          aria-label="Filtrer par statut"
+          value={filterStatut}
+          onChange={(e) => setFilterStatut(e.target.value as '' | MemberStatut)}
+          className="sm:max-w-[12rem]"
+        >
+          <option value="">Tous les statuts</option>
+          <option value="actif">Actifs</option>
+          <option value="inactif">Inactifs</option>
+        </Select>
+      </div>
 
       {showForm && (
         <Card>
@@ -121,9 +158,12 @@ export function Membres() {
               />
             </div>
             <div>
-              <Label>Téléphone</Label>
+              <Label>Téléphone (WhatsApp)</Label>
               <Input
                 required
+                type="tel"
+                inputMode="tel"
+                placeholder={`+${brand.defaultCountryCode} …`}
                 value={form.telephone}
                 onChange={(e) => setForm({ ...form, telephone: e.target.value })}
               />
@@ -163,8 +203,9 @@ export function Membres() {
                 className="text-sm"
               />
             </div>
+            {formError && <p className="text-sm text-red-600 sm:col-span-2">{formError}</p>}
             <div className="flex gap-2 sm:col-span-2">
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving || !online}>
                 {saving ? 'Enregistrement…' : 'Enregistrer'}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>
@@ -181,7 +222,7 @@ export function Membres() {
         ) : filtered.length === 0 ? (
           <p className="text-sm text-gray-500">Aucun membre trouvé.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-gray-500">
                 <th className="py-2 pr-4">Nom</th>
@@ -195,20 +236,29 @@ export function Membres() {
               {filtered.map((m) => (
                 <tr key={m.id} className="border-b border-gray-100">
                   <td className="py-2 pr-4 font-medium text-gray-900">
-                    {m.prenom} {m.nom}
+                    <span className="flex items-center gap-2">
+                      {m.photoUrl ? (
+                        <img src={m.photoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs text-gray-500">
+                          {(m.prenom[0] ?? '') + (m.nom[0] ?? '')}
+                        </span>
+                      )}
+                      {m.prenom} {m.nom}
+                    </span>
                   </td>
-                  <td className="py-2 pr-4 text-gray-600">{m.telephone}</td>
-                  <td className="py-2 pr-4 text-gray-600">{m.dateAdhesion}</td>
+                  <td className="py-2 pr-4 text-gray-600">{formatPhone(m.telephone, brand.defaultCountryCode)}</td>
+                  <td className="py-2 pr-4 text-gray-600">{formatDate(m.dateAdhesion)}</td>
                   <td className="py-2 pr-4">
                     <Badge tone={m.statut === 'actif' ? 'green' : 'gray'}>{m.statut}</Badge>
                   </td>
-                  <td className="py-2 pr-4 text-right">
+                  <td className="whitespace-nowrap py-2 pr-4 text-right">
                     <button className="text-primary hover:underline" onClick={() => startEdit(m)}>
                       Modifier
                     </button>
                     <button
                       className="ml-3 text-red-600 hover:underline"
-                      onClick={() => handleDelete(m.id)}
+                      onClick={() => handleDelete(m)}
                     >
                       Supprimer
                     </button>

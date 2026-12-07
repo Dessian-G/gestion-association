@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { formatDate, today } from '../lib/format'
 import { useAnnonces } from '../hooks/useAnnonces'
 import { useAuth } from '../contexts/AuthContext'
 import { Card } from '../components/ui/Card'
@@ -27,7 +28,7 @@ export function Annonces() {
       await addDoc(collection(db, 'annonces'), {
         titre,
         contenu,
-        date: new Date().toISOString().slice(0, 10),
+        date: today(),
         auteurUid: profile?.uid ?? '',
         epingle: false,
       })
@@ -82,10 +83,10 @@ export function Annonces() {
                     <h3 className="font-semibold text-gray-900">{a.titre}</h3>
                     {a.epingle && <Badge tone="yellow">Épinglée</Badge>}
                   </div>
-                  <p className="text-xs text-gray-500">{a.date}</p>
+                  <p className="text-xs text-gray-500">{formatDate(a.date)}</p>
                 </div>
               </div>
-              <p className="mt-2 text-sm text-gray-600">{a.contenu}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{a.contenu}</p>
               <div className="mt-3 flex gap-3 text-sm">
                 <button className="text-primary hover:underline" onClick={() => togglePin(a.id, a.epingle)}>
                   {a.epingle ? 'Désépingler' : 'Épingler'}

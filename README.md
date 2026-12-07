@@ -51,6 +51,17 @@ Connecte le repo GitHub à Vercel, renseigne les mêmes variables d'environnemen
   pour ne pas déconnecter le super-admin (contrainte du plan Spark, sans Cloud Functions).
 - **Photos** stockées sur Cloudinary (URL en Firestore), pas Firebase Storage — reste sur le plan gratuit.
 - **WhatsApp** : liens `wa.me` uniquement (conforme aux CGU WhatsApp hors API officielle payante).
+- **Hors ligne** : cache Firestore persistant (IndexedDB) + photos Cloudinary mises en cache par le
+  service worker. Un bandeau signale l'absence de connexion ; les boutons d'enregistrement sont alors
+  désactivés.
+- **Téléphones** : stockés au format international `+<indicatif><numéro>`. Un numéro saisi sans `+`
+  reçoit l'indicatif par défaut de l'association (Paramètres → Indicatif téléphonique).
+- **Cotisations** : un statut « Impayé » compte 0 encaissé ; « Marquer payé » confirme la réception
+  d'un impayé/partiel. Le point de la période liste les membres actifs à jour et en retard.
+- **WhatsApp** : `{prenom}` / `{nom}` dans le message sont personnalisés ; sélection rapide des
+  membres en retard de cotisation pour les relances.
+- **Vercel** : `vercel.json` renvoie toutes les routes vers `index.html` (sinon 404 au rechargement
+  d'une page comme `/membres`). `VITE_CLOUDINARY_UPLOAD_PRESET` doit aussi être défini sur Vercel.
 - Icônes PWA (`public/pwa-192x192.png`, `public/pwa-512x512.png`) et logo (`public/logo.png`) sont
   **à fournir** — ce sont des placeholders manquants pour l'instant, remplace-les par les visuels de
   l'association avant mise en production.

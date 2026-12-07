@@ -8,6 +8,8 @@ interface AuthContextValue {
   user: User | null
   profile: UserDoc | null
   loading: boolean
+  /** Compte connecté autorisé à utiliser l'app (actif, rôle superadmin ou bureau). */
+  allowed: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -16,42 +18,50 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   profile: null,
   loading: true,
+  allowed: false,
   login: async () => {},
   logout: async () => {},
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [authReady, setAuthReady] = useState(false)
   const [user, setUser] = useState<User | null>(null)
-  const [profile, setProfile] = useState<UserDoc | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Profil + uid auquel il correspond : tant qu'ils ne coïncident pas avec l'utilisateur
+  // courant, le profil est « en cours de chargement » (évite une redirection prématurée).
+  const [profileState, setProfileState] = useState<{ uid: string; profile: UserDoc | null } | null>(
+    null,
+  )
 
-  useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser)
-      if (!firebaseUser) {
-        setProfile(null)
-        setLoading(false)
-      }
-    })
-    return unsubscribeAuth
-  }, [])
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (firebaseUser) => {
+        setUser(firebaseUser)
+        setAuthReady(true)
+      }),
+    [],
+  )
 
   useEffect(() => {
     if (!user) return
-    setLoading(true)
-    const unsubscribeProfile = onSnapshot(
-      doc(db, 'users', user.uid),
-      (snap) => {
-        setProfile(snap.exists() ? ({ uid: user.uid, ...snap.data() } as UserDoc) : null)
-        setLoading(false)
-      },
-      () => setLoading(false),
+    const uid = user.uid
+    return onSnapshot(
+      doc(db, 'users', uid),
+      (snap) =>
+        setProfileState({
+          uid,
+          profile: snap.exists() ? ({ ...snap.data(), uid } as UserDoc) : null,
+        }),
+      () => setProfileState({ uid, profile: null }),
     )
-    return unsubscribeProfile
   }, [user])
 
+  const profile = user && profileState?.uid === user.uid ? profileState.profile : null
+  const loading = !authReady || (user !== null && profileState?.uid !== user.uid)
+  const allowed =
+    !!profile && profile.actif && (profile.role === 'superadmin' || profile.role === 'bureau')
+
   async function login(email: string, password: string) {
-    await signInWithEmailAndPassword(auth, email, password)
+    await signInWithEmailAndPassword(auth, email.trim(), password)
   }
 
   async function logout() {
@@ -59,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, profile, loading, allowed, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

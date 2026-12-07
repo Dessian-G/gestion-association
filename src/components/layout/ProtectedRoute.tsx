@@ -11,7 +11,7 @@ export function ProtectedRoute({
   children: ReactNode
   requiredRole?: Role
 }) {
-  const { user, profile, loading } = useAuth()
+  const { profile, loading, allowed } = useAuth()
 
   if (loading) {
     return (
@@ -21,7 +21,8 @@ export function ProtectedRoute({
     )
   }
 
-  if (!user || !profile || !profile.actif) {
+  // MVP : seuls le super-admin et le bureau ont accès (portail membre = phase 2).
+  if (!allowed || !profile) {
     return <Navigate to="/connexion" replace />
   }
 

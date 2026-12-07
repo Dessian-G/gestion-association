@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useMembers } from '../hooks/useMembers'
-import { buildBulkWhatsAppLinks } from '../lib/whatsapp'
+import { useCotisations } from '../hooks/useCotisations'
+import { buildWhatsAppLink, formatPhone } from '../lib/whatsapp'
+import { useBrand } from '../contexts/BrandContext'
+import { currentMonth, currentYear } from '../lib/format'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Label, Textarea } from '../components/ui/Input'
 
 export function WhatsApp() {
+  const brand = useBrand()
   const { data: members } = useMembers()
+  const { data: cotisations } = useCotisations()
   const [message, setMessage] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [generated, setGenerated] = useState<Array<{ id: string; nom: string; lien: string }> | null>(
@@ -14,7 +19,25 @@ export function WhatsApp() {
   )
   const [sequentialIndex, setSequentialIndex] = useState(0)
 
-  const withPhone = useMemo(() => members.filter((m) => m.telephone), [members])
+  const withPhone = useMemo(
+    () =>
+      members
+        .filter((m) => m.telephone)
+        .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`)),
+    [members],
+  )
+
+  // Membres actifs sans cotisation payée pour le mois ou l'année en cours (relances).
+  const enRetardIds = useMemo(() => {
+    const month = currentMonth()
+    const year = currentYear()
+    const aJour = new Set(
+      cotisations
+        .filter((c) => c.statut === 'paye' && (c.periode === month || c.periode === year))
+        .map((c) => c.memberId),
+    )
+    return withPhone.filter((m) => m.statut === 'actif' && !aJour.has(m.id)).map((m) => m.id)
+  }, [cotisations, withPhone])
 
   function toggleAll() {
     if (selected.size === withPhone.length) {
@@ -31,11 +54,24 @@ export function WhatsApp() {
     setSelected(next)
   }
 
+  function selectOnly(ids: string[]) {
+    setSelected(new Set(ids))
+  }
+
   function handleGenerate() {
-    const recipients = withPhone
+    // {prenom} et {nom} dans le message sont remplacés pour chaque destinataire.
+    const links = withPhone
       .filter((m) => selected.has(m.id))
-      .map((m) => ({ id: m.id, nom: `${m.prenom} ${m.nom}`, telephone: m.telephone }))
-    setGenerated(buildBulkWhatsAppLinks(recipients, message))
+      .map((m) => ({
+        id: m.id,
+        nom: `${m.prenom} ${m.nom}`,
+        lien: buildWhatsAppLink(
+          m.telephone,
+          message.replaceAll('{prenom}', m.prenom).replaceAll('{nom}', m.nom),
+          brand.defaultCountryCode,
+        ),
+      }))
+    setGenerated(links)
     setSequentialIndex(0)
   }
 
@@ -55,8 +91,11 @@ export function WhatsApp() {
           rows={4}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Rédige le message à envoyer aux membres sélectionnés…"
+          placeholder="Bonjour {prenom}, …"
         />
+        <p className="mt-1 text-xs text-gray-500">
+          Astuce : écris {'{prenom}'} pour que chaque message commence par le prénom du destinataire.
+        </p>
       </Card>
 
       <Card>
@@ -68,6 +107,20 @@ export function WhatsApp() {
             {selected.size === withPhone.length ? 'Tout désélectionner' : 'Tout sélectionner'}
           </button>
         </div>
+        <div className="mb-3 flex flex-wrap gap-2 text-xs">
+          <button
+            className="rounded-full border border-gray-300 px-3 py-1 hover:bg-gray-50"
+            onClick={() => selectOnly(withPhone.filter((m) => m.statut === 'actif').map((m) => m.id))}
+          >
+            Membres actifs
+          </button>
+          <button
+            className="rounded-full border border-gray-300 px-3 py-1 hover:bg-gray-50"
+            onClick={() => selectOnly(enRetardIds)}
+          >
+            En retard de cotisation ({enRetardIds.length})
+          </button>
+        </div>
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {withPhone.map((m) => (
             <label key={m.id} className="flex items-center gap-2 text-sm">
@@ -76,7 +129,7 @@ export function WhatsApp() {
                 checked={selected.has(m.id)}
                 onChange={() => toggleOne(m.id)}
               />
-              {m.prenom} {m.nom} — {m.telephone}
+              {m.prenom} {m.nom} — {formatPhone(m.telephone, brand.defaultCountryCode)}
             </label>
           ))}
           {withPhone.length === 0 && (
@@ -88,7 +141,7 @@ export function WhatsApp() {
           disabled={selected.size === 0 || !message.trim()}
           onClick={handleGenerate}
         >
-          Générer les liens WhatsApp
+          Préparer les messages
         </Button>
       </Card>
 
@@ -99,7 +152,7 @@ export function WhatsApp() {
           </h2>
           <p className="mb-3 text-sm text-gray-500">
             Clique sur "Ouvrir le suivant" — chaque clic ouvre WhatsApp pour un destinataire, un onglet à la
-            fois (limite imposée par le navigateur, pas par nous).
+            fois (le navigateur bloque l'ouverture de plusieurs fenêtres d'un coup).
           </p>
           <Button onClick={openNext} disabled={sequentialIndex >= generated.length}>
             {sequentialIndex >= generated.length ? 'Terminé' : 'Ouvrir le suivant'}

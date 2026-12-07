@@ -85,5 +85,6 @@ export interface BrandConfig {
   currency: string
   locale: string
   paymentMethods: string[]
+  defaultCountryCode: string
   contact: BrandContact
 }

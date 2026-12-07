@@ -1,23 +1,28 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useBrand } from '../contexts/BrandContext'
 import { Button } from '../components/ui/Button'
 import { Input, Label } from '../components/ui/Input'
 import { Card } from '../components/ui/Card'
+import { BrandMark } from '../components/layout/BrandMark'
+import { firebaseErrorMessage } from '../lib/firebaseErrors'
 
 export function Login() {
-  const { user, loading, login } = useAuth()
+  const { user, loading, allowed, login, logout } = useAuth()
   const brand = useBrand()
-  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (!loading && user) {
+  if (!loading && allowed) {
     return <Navigate to="/" replace />
   }
+
+  // Connecté côté Firebase mais sans accès (pas de fiche users/, compte désactivé, ou rôle
+  // « membre » dont le portail arrive en phase 2) : on l'explique au lieu de boucler.
+  const deniedAccount = !loading && user && !allowed
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -25,9 +30,8 @@ export function Login() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate('/')
-    } catch {
-      setError('Email ou mot de passe incorrect.')
+    } catch (err) {
+      setError(firebaseErrorMessage(err, 'Email ou mot de passe incorrect.'))
     } finally {
       setSubmitting(false)
     }
@@ -36,6 +40,9 @@ export function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-sm">
+        <div className="mb-4">
+          <BrandMark size={48} />
+        </div>
         <h1 className="mb-1 text-lg font-semibold text-gray-900">{brand.associationName}</h1>
         <p className="mb-6 text-sm text-gray-500">Connexion bureau</p>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -62,6 +69,15 @@ export function Login() {
             />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
+          {deniedAccount && (
+            <p className="text-sm text-red-600">
+              Le compte {user.email} n'a pas accès à l'application (compte désactivé ou non autorisé).
+              Contacte le président de l'association.{' '}
+              <button type="button" className="underline" onClick={() => logout()}>
+                Changer de compte
+              </button>
+            </p>
+          )}
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting ? 'Connexion…' : 'Se connecter'}
           </Button>
