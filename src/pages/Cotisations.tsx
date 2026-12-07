@@ -6,6 +6,7 @@ import { useMembers } from '../hooks/useMembers'
 import { useAuth } from '../contexts/AuthContext'
 import { useBrand } from '../contexts/BrandContext'
 import { useOnline } from '../hooks/useOnline'
+import { useCaisseSync } from '../hooks/useCaisse'
 import { currencyLabel, formatMoney, today, currentMonth } from '../lib/format'
 import type { Cotisation, CotisationStatut, CotisationType, Member } from '../types'
 import { Card } from '../components/ui/Card'
@@ -80,6 +81,7 @@ export function Cotisations() {
   const online = useOnline()
   const { data: cotisations, loading } = useCotisations()
   const { data: members } = useMembers()
+  useCaisseSync(cotisations, loading, brand.currency, true)
 
   const [form, setForm] = useState<FormState>(makeEmptyForm)
   const [editingId, setEditingId] = useState<string | null>(null)

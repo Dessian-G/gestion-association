@@ -4,13 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import type { Role } from '../../types'
 import { AppShell } from './AppShell'
 
-export function ProtectedRoute({
-  children,
-  requiredRole,
-}: {
-  children: ReactNode
-  requiredRole?: Role
-}) {
+export function ProtectedRoute({ children, roles }: { children: ReactNode; roles?: Role[] }) {
   const { profile, loading, allowed } = useAuth()
 
   if (loading) {
@@ -21,12 +15,11 @@ export function ProtectedRoute({
     )
   }
 
-  // MVP : seuls le super-admin et le bureau ont accès (portail membre = phase 2).
   if (!allowed || !profile) {
     return <Navigate to="/connexion" replace />
   }
 
-  if (requiredRole && profile.role !== requiredRole) {
+  if (roles && !roles.includes(profile.role)) {
     return <Navigate to="/" replace />
   }
 

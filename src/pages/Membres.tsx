@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useMembers } from '../hooks/useMembers'
@@ -7,7 +7,11 @@ import { buildPhone, countries, displayPhone, splitPhone } from '../lib/countrie
 import { formatDate, today } from '../lib/format'
 import { useBrand } from '../contexts/BrandContext'
 import { useOnline } from '../hooks/useOnline'
-import type { Member, MemberStatut } from '../types'
+import type { Member, MemberStatut, UserDoc } from '../types'
+import { useCollection } from '../hooks/useCollection'
+import { MemberAccessPanel } from '../components/MemberAccessPanel'
+import { MemberAvatar } from '../components/MemberAvatar'
+import { firebaseErrorMessage } from '../lib/firebaseErrors'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
@@ -35,6 +39,19 @@ export function Membres() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [filterStatut, setFilterStatut] = useState<'' | MemberStatut>('')
+  const [accessFor, setAccessFor] = useState<Member | null>(null)
+  const { data: users } = useCollection<UserDoc & { id: string }>('users')
+
+  // Accès actuel de chaque membre : le compte « membre » lié, hors comptes remplacés.
+  const accessByMember = useMemo(() => {
+    const map = new Map<string, UserDoc & { id: string }>()
+    for (const u of users) {
+      if (u.role !== 'membre' || !u.memberId || u.remplacePar) continue
+      const prev = map.get(u.memberId)
+      if (!prev || (u.actif && !prev.actif)) map.set(u.memberId, u)
+    }
+    return map
+  }, [users])
 
   const filtered = members
     .filter((m) => {
@@ -112,7 +129,28 @@ export function Membres() {
         'Pour garder la fiche sans la compter, passe plutôt son statut à « Inactif ».',
     )
     if (!ok) return
+    const access = accessByMember.get(member.id)
+    if (access?.actif) await updateDoc(doc(db, 'users', access.id), { actif: false })
     await deleteDoc(doc(db, 'members', member.id))
+  }
+
+  async function setAccessActive(member: Member, actif: boolean) {
+    const access = accessByMember.get(member.id)
+    if (!access) return
+    const question = actif
+      ? `Réactiver l'accès de ${member.prenom} ${member.nom} ?`
+      : `Retirer l'accès de ${member.prenom} ${member.nom} ? Il ne pourra plus se connecter (sa fiche est conservée).`
+    if (!confirm(question)) return
+    try {
+      await updateDoc(doc(db, 'users', access.id), { actif })
+    } catch (err) {
+      alert(firebaseErrorMessage(err))
+    }
+  }
+
+  function openAccess(member: Member) {
+    setAccessFor(member)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -139,6 +177,15 @@ export function Membres() {
           <option value="inactif">Inactifs</option>
         </Select>
       </div>
+
+      {accessFor && (
+        <MemberAccessPanel
+          key={accessFor.id}
+          member={accessFor}
+          access={accessByMember.get(accessFor.id)}
+          onClose={() => setAccessFor(null)}
+        />
+      )}
 
       {showForm && (
         <Card>
@@ -248,13 +295,14 @@ export function Membres() {
         ) : filtered.length === 0 ? (
           <p className="text-sm text-gray-500">Aucun membre trouvé.</p>
         ) : (
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-gray-500">
                 <th className="py-2 pr-4">Nom</th>
                 <th className="py-2 pr-4">Téléphone</th>
                 <th className="py-2 pr-4">Adhésion</th>
                 <th className="py-2 pr-4">Statut</th>
+                <th className="py-2 pr-4">Accès appli</th>
                 <th className="py-2 pr-4"></th>
               </tr>
             </thead>
@@ -263,20 +311,52 @@ export function Membres() {
                 <tr key={m.id} className="border-b border-gray-100">
                   <td className="py-2 pr-4 font-medium text-gray-900">
                     <span className="flex items-center gap-2">
-                      {m.photoUrl ? (
-                        <img src={m.photoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
-                      ) : (
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs text-gray-500">
-                          {(m.prenom[0] ?? '') + (m.nom[0] ?? '')}
-                        </span>
-                      )}
+                      <MemberAvatar member={m} />
                       {m.prenom} {m.nom}
                     </span>
                   </td>
                   <td className="py-2 pr-4 text-gray-600">{displayPhone(m.telephone, brand.defaultCountryCode)}</td>
                   <td className="py-2 pr-4 text-gray-600">{formatDate(m.dateAdhesion)}</td>
                   <td className="py-2 pr-4">
-                    <Badge tone={m.statut === 'actif' ? 'green' : 'gray'}>{m.statut}</Badge>
+                    <Badge tone={m.statut === 'actif' ? 'green' : 'gray'}>{m.statut === 'actif' ? 'Actif' : 'Inactif'}</Badge>
+                  </td>
+                  <td className="whitespace-nowrap py-2 pr-4">
+                    {(() => {
+                      const access = accessByMember.get(m.id)
+                      if (!access) {
+                        return (
+                          <button
+                            className="text-primary hover:underline disabled:opacity-50"
+                            disabled={!online || !m.telephone}
+                            title={m.telephone ? undefined : 'Ajoute d’abord un numéro de téléphone'}
+                            onClick={() => openAccess(m)}
+                          >
+                            Ouvrir un accès
+                          </button>
+                        )
+                      }
+                      if (!access.actif) {
+                        return (
+                          <span className="flex items-center gap-2">
+                            <Badge tone="gray">Retiré</Badge>
+                            <button className="text-primary hover:underline" onClick={() => setAccessActive(m, true)}>
+                              Réactiver
+                            </button>
+                          </span>
+                        )
+                      }
+                      return (
+                        <span className="flex items-center gap-2">
+                          <Badge tone="green">Actif</Badge>
+                          <button className="text-primary hover:underline" onClick={() => openAccess(m)}>
+                            Nouveau mot de passe
+                          </button>
+                          <button className="text-red-600 hover:underline" onClick={() => setAccessActive(m, false)}>
+                            Retirer
+                          </button>
+                        </span>
+                      )
+                    })()}
                   </td>
                   <td className="whitespace-nowrap py-2 pr-4 text-right">
                     <button className="text-primary hover:underline" onClick={() => startEdit(m)}>

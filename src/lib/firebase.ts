@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
 import {
+  connectFirestoreEmulator,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -23,3 +24,13 @@ export const auth = getAuth(app)
 export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 })
+
+// Tests locaux uniquement (VITE_USE_EMULATORS=1 en dev) : émulateurs Firebase au lieu de la
+// vraie base. Jamais actif en production.
+export const USE_EMULATORS = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1'
+export const AUTH_EMULATOR_URL = 'http://127.0.0.1:9099'
+
+if (USE_EMULATORS) {
+  connectAuthEmulator(auth, AUTH_EMULATOR_URL, { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8089)
+}

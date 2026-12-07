@@ -5,7 +5,14 @@ import { useBrand } from '../contexts/BrandContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useCollection } from '../hooks/useCollection'
 import { useOnline } from '../hooks/useOnline'
-import { createUserAsAdmin, resetPasswordByEmail } from '../lib/adminCreateUser'
+import {
+  createEmailAccount,
+  generateTempPassword,
+  isPhoneLoginEmail,
+  issuePhoneAccess,
+  resetPasswordByEmail,
+} from '../lib/accounts'
+import { buildPhone, displayPhone } from '../lib/countries'
 import { uploadImage } from '../lib/cloudinary'
 import { firebaseErrorMessage } from '../lib/firebaseErrors'
 import type { BrandConfig, Role, UserDoc } from '../types'
@@ -13,7 +20,6 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
-import { ChangePasswordCard } from '../components/ChangePasswordCard'
 
 const roleLabels: Record<Role, string> = {
   superadmin: 'Super-admin',
@@ -21,7 +27,7 @@ const roleLabels: Record<Role, string> = {
   membre: 'Membre',
 }
 
-const emptyAccount = { nom: '', email: '', password: '', role: 'bureau' as Role }
+const emptyAccount = { nom: '', identifiant: '', password: '', role: 'bureau' as Role }
 
 export function Parametres() {
   const brand = useBrand()
@@ -74,13 +80,19 @@ export function Parametres() {
     setCreating(true)
     setAccountMessage(null)
     try {
-      await createUserAsAdmin(newAccount.email.trim(), newAccount.password, {
-        nom: newAccount.nom.trim(),
-        role: newAccount.role,
-      })
+      const identifiant = newAccount.identifiant.trim()
+      const profileData = { nom: newAccount.nom.trim(), role: newAccount.role }
+      let label = identifiant
+      if (identifiant.includes('@')) {
+        await createEmailAccount(identifiant, newAccount.password, profileData)
+      } else {
+        const phone = buildPhone(brand.defaultCountryCode, identifiant)
+        await issuePhoneAccess(phone, newAccount.password, profileData)
+        label = displayPhone(phone, brand.defaultCountryCode)
+      }
       setAccountMessage({
         ok: true,
-        text: `Compte créé pour ${newAccount.email}. Transmets-lui son mot de passe temporaire.`,
+        text: `Compte créé pour ${label} (mot de passe : ${newAccount.password}). Transmets-lui ces identifiants.`,
       })
       setNewAccount(emptyAccount)
     } catch (err) {
@@ -90,11 +102,29 @@ export function Parametres() {
     }
   }
 
-  async function handleResetPassword(email: string) {
-    if (!confirm(`Envoyer un email de réinitialisation du mot de passe à ${email} ?`)) return
+  async function handleResetPassword(u: UserDoc & { id: string }) {
     try {
-      await resetPasswordByEmail(email)
-      alert(`Email de réinitialisation envoyé à ${email}.`)
+      if (u.telephone && isPhoneLoginEmail(u.email)) {
+        // Compte par téléphone : pas d'email possible, on délivre un nouveau mot de passe.
+        const password = generateTempPassword(brand.associationName.split(/[:—–-]/)[0].trim())
+        const label = displayPhone(u.telephone, brand.defaultCountryCode)
+        if (!confirm(`Donner un nouveau mot de passe à ${u.nom} (${label}) ? L'ancien ne marchera plus.`)) return
+        await issuePhoneAccess(
+          u.telephone,
+          password,
+          { nom: u.nom, role: u.role, memberId: u.memberId },
+          { uid: u.id },
+        )
+        alert(`Nouveau mot de passe de ${u.nom} :
+
+${password}
+
+Numéro de connexion : ${label}`)
+        return
+      }
+      if (!confirm(`Envoyer un email de réinitialisation du mot de passe à ${u.email} ?`)) return
+      await resetPasswordByEmail(u.email)
+      alert(`Email de réinitialisation envoyé à ${u.email}.`)
     } catch (err) {
       alert(firebaseErrorMessage(err))
     }
@@ -250,10 +280,11 @@ export function Parametres() {
         </form>
       </Card>
 
-      <ChangePasswordCard />
-
       <Card>
-        <h2 className="mb-4 text-sm font-semibold text-gray-900">Créer un compte</h2>
+        <h2 className="mb-1 text-sm font-semibold text-gray-900">Créer un compte bureau</h2>
+        <p className="mb-4 text-xs text-gray-500">
+          Pour les membres, ouvre leur accès depuis la page Membres (colonne « Accès appli »).
+        </p>
         <form onSubmit={handleCreateAccount} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="a-nom">Nom</Label>
@@ -276,14 +307,19 @@ export function Parametres() {
             </Select>
           </div>
           <div>
-            <Label htmlFor="a-email">Email</Label>
+            <Label htmlFor="a-email">Email ou numéro de téléphone</Label>
             <Input
               id="a-email"
-              type="email"
+              type="text"
+              autoCapitalize="none"
+              placeholder="ex. 07 07 12 34 56 ou nom@gmail.com"
               required
-              value={newAccount.email}
-              onChange={(e) => setNewAccount({ ...newAccount, email: e.target.value })}
+              value={newAccount.identifiant}
+              onChange={(e) => setNewAccount({ ...newAccount, identifiant: e.target.value })}
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Sans email : mets son numéro. Hors Côte d'Ivoire, commence par + et l'indicatif.
+            </p>
           </div>
           <div>
             <Label htmlFor="a-pass">Mot de passe temporaire</Label>
@@ -311,7 +347,7 @@ export function Parametres() {
       </Card>
 
       <Card>
-        <h2 className="mb-4 text-sm font-semibold text-gray-900">Comptes existants</h2>
+        <h2 className="mb-4 text-sm font-semibold text-gray-900">Comptes du bureau</h2>
         {loadingUsers ? (
           <p className="text-sm text-gray-500">Chargement…</p>
         ) : (
@@ -320,14 +356,16 @@ export function Parametres() {
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500">
                   <th className="py-2 pr-4">Nom</th>
-                  <th className="py-2 pr-4">Email</th>
+                  <th className="py-2 pr-4">Identifiant</th>
                   <th className="py-2 pr-4">Rôle</th>
                   <th className="py-2 pr-4">État</th>
                   <th className="py-2 pr-4"></th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {users
+                  .filter((u) => u.role !== 'membre' && !u.remplacePar)
+                  .map((u) => {
                   const isSelf = u.id === profile?.uid
                   return (
                     <tr key={u.id} className="border-b border-gray-100">
@@ -335,7 +373,9 @@ export function Parametres() {
                         {u.nom}
                         {isSelf && <span className="ml-1 text-xs text-gray-500">(toi)</span>}
                       </td>
-                      <td className="py-2 pr-4 text-gray-600">{u.email}</td>
+                      <td className="py-2 pr-4 text-gray-600">
+                        {u.telephone ? displayPhone(u.telephone, brand.defaultCountryCode) : u.email}
+                      </td>
                       <td className="py-2 pr-4">
                         <Badge tone={u.role === 'superadmin' ? 'yellow' : 'gray'}>
                           {roleLabels[u.role] ?? u.role}
@@ -345,9 +385,13 @@ export function Parametres() {
                         <Badge tone={u.actif ? 'green' : 'red'}>{u.actif ? 'Actif' : 'Désactivé'}</Badge>
                       </td>
                       <td className="whitespace-nowrap py-2 pr-4 text-right">
-                        <button className="text-primary hover:underline" onClick={() => handleResetPassword(u.email)}>
-                          Réinitialiser le mot de passe
-                        </button>
+                        {isSelf && u.telephone ? (
+                          <span className="text-xs text-gray-500">Change le tien dans « Mon compte »</span>
+                        ) : (
+                          <button className="text-primary hover:underline" onClick={() => handleResetPassword(u)}>
+                            {u.telephone ? 'Nouveau mot de passe' : 'Réinitialiser le mot de passe'}
+                          </button>
+                        )}
                         {!isSelf && (
                           <button
                             className={`ml-3 hover:underline ${u.actif ? 'text-red-600' : 'text-green-700'}`}

@@ -10,7 +10,7 @@ import { Input, Label, Textarea } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
 
 export function Annonces() {
-  const { profile } = useAuth()
+  const { profile, isStaff } = useAuth()
   const { data: annonces, loading } = useAnnonces()
   const [titre, setTitre] = useState('')
   const [contenu, setContenu] = useState('')
@@ -52,6 +52,8 @@ export function Annonces() {
     <div className="space-y-6">
       <h1 className="text-xl font-semibold text-gray-900">Annonces</h1>
 
+      {isStaff && (
+        <>
       <Card>
         <h2 className="mb-4 text-sm font-semibold text-gray-900">Nouvelle annonce</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -68,6 +70,8 @@ export function Annonces() {
           </Button>
         </form>
       </Card>
+        </>
+      )}
 
       {loading ? (
         <p className="text-sm text-gray-500">Chargement…</p>
@@ -87,14 +91,16 @@ export function Annonces() {
                 </div>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{a.contenu}</p>
-              <div className="mt-3 flex gap-3 text-sm">
-                <button className="text-primary hover:underline" onClick={() => togglePin(a.id, a.epingle)}>
-                  {a.epingle ? 'Désépingler' : 'Épingler'}
-                </button>
-                <button className="text-red-600 hover:underline" onClick={() => handleDelete(a.id)}>
-                  Supprimer
-                </button>
-              </div>
+              {isStaff && (
+                <div className="mt-3 flex gap-3 text-sm">
+                  <button className="text-primary hover:underline" onClick={() => togglePin(a.id, a.epingle)}>
+                    {a.epingle ? 'Désépingler' : 'Épingler'}
+                  </button>
+                  <button className="text-red-600 hover:underline" onClick={() => handleDelete(a.id)}>
+                    Supprimer
+                  </button>
+                </div>
+              )}
             </Card>
           ))}
         </div>

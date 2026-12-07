@@ -3,10 +3,29 @@ export type Role = 'superadmin' | 'bureau' | 'membre'
 export interface UserDoc {
   uid: string
   nom: string
+  /** Email de connexion Firebase (pour un accès par téléphone : <chiffres>.vN@tel.invalid). */
   email: string
+  /** Numéro de connexion (+225…) si l'accès se fait par téléphone. */
+  telephone?: string
   role: Role
   actif: boolean
   memberId?: string
+  /** uid du compte qui a remplacé celui-ci (nouveau mot de passe délivré). */
+  remplacePar?: string
+}
+
+/** logins/{numéro sans +} : numéro de téléphone → compte Firebase actuel. */
+export interface LoginDoc {
+  email: string
+  uid: string
+  version: number
+}
+
+export interface CaisseStats {
+  totalEncaisse: number
+  parAnnee: Record<string, number>
+  devise: string
+  majLe: string
 }
 
 export type MemberStatut = 'actif' | 'inactif'

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { useAuth } from '../contexts/AuthContext'
 import { useEvents } from '../hooks/useEvents'
 import { uploadImage } from '../lib/cloudinary'
 import { formatDate, today } from '../lib/format'
@@ -13,6 +14,7 @@ const emptyForm = { titre: '', description: '', date: '', lieu: '' }
 
 export function Evenements() {
   const { data: events, loading } = useEvents()
+  const { isStaff } = useAuth()
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -56,12 +58,14 @@ export function Evenements() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-gray-900">Événements</h1>
-        <Button onClick={() => setShowForm((s) => !s)}>
-          {showForm ? 'Fermer' : '+ Ajouter un événement'}
-        </Button>
+        {isStaff && (
+          <Button onClick={() => setShowForm((s) => !s)}>
+            {showForm ? 'Fermer' : '+ Ajouter un événement'}
+          </Button>
+        )}
       </div>
 
-      {showForm && (
+      {isStaff && showForm && (
         <Card>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -133,12 +137,14 @@ export function Evenements() {
                 {e.date < t && ' · passé'}
               </p>
               {e.description && <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{e.description}</p>}
-              <button
-                className="mt-3 text-sm text-red-600 hover:underline"
-                onClick={() => handleDelete(e.id)}
-              >
-                Supprimer
-              </button>
+              {isStaff && (
+                <button
+                  className="mt-3 text-sm text-red-600 hover:underline"
+                  onClick={() => handleDelete(e.id)}
+                >
+                  Supprimer
+                </button>
+              )}
             </Card>
           ))}
         </div>

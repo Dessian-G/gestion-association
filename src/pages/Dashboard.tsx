@@ -5,6 +5,7 @@ import { useCotisations } from '../hooks/useCotisations'
 import { useEvents } from '../hooks/useEvents'
 import { useAnnonces } from '../hooks/useAnnonces'
 import { Card } from '../components/ui/Card'
+import { useCaisseSync } from '../hooks/useCaisse'
 import { useBrand } from '../contexts/BrandContext'
 import { currentMonth, currentYear, formatDate, formatMoney, today } from '../lib/format'
 
@@ -14,6 +15,7 @@ export function Dashboard() {
   const { data: cotisations, loading: loadingCotisations } = useCotisations()
   const { data: events, loading: loadingEvents } = useEvents()
   const { data: annonces } = useAnnonces()
+  useCaisseSync(cotisations, loadingCotisations, brand.currency, true)
 
   const membresActifs = members.filter((m) => m.statut === 'actif')
 

@@ -8,8 +8,11 @@ interface AuthContextValue {
   user: User | null
   profile: UserDoc | null
   loading: boolean
-  /** Compte connecté autorisé à utiliser l'app (actif, rôle superadmin ou bureau). */
+  /** Compte connecté autorisé à utiliser l'app (fiche users/ présente et active). */
   allowed: boolean
+  /** Président ou bureau : peut ajouter / modifier les données de l'association. */
+  isStaff: boolean
+  isAdmin: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -19,6 +22,8 @@ const AuthContext = createContext<AuthContextValue>({
   profile: null,
   loading: true,
   allowed: false,
+  isStaff: false,
+  isAdmin: false,
   login: async () => {},
   logout: async () => {},
 })
@@ -58,18 +63,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profile = user && profileState?.uid === user.uid ? profileState.profile : null
   const loading = !authReady || (user !== null && profileState?.uid !== user.uid)
   const allowed =
-    !!profile && profile.actif && (profile.role === 'superadmin' || profile.role === 'bureau')
+    !!profile &&
+    profile.actif === true &&
+    (profile.role === 'superadmin' || profile.role === 'bureau' || (profile.role === 'membre' && !!profile.memberId))
+  const isStaff = allowed && (profile?.role === 'superadmin' || profile?.role === 'bureau')
+  const isAdmin = allowed && profile?.role === 'superadmin'
 
   async function login(email: string, password: string) {
     await signInWithEmailAndPassword(auth, email.trim(), password)
   }
+  // (Le numéro de téléphone est converti en email de connexion par la page Login.)
 
   async function logout() {
     await signOut(auth)
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, allowed, login, logout }}>
+    <AuthContext.Provider value={{ user, profile, loading, allowed, isStaff, isAdmin, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

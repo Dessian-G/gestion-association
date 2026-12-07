@@ -64,3 +64,28 @@ Connecte le repo GitHub à Vercel, renseigne les mêmes variables d'environnemen
   d'une page comme `/membres`). `VITE_CLOUDINARY_UPLOAD_PRESET` doit aussi être défini sur Vercel.
 - Icônes PWA, favicon et `public/logo.jpg` générés depuis le logo ADEG (`Bureau/ADEG.jpg`). Pour
   une autre association : remplacer ces fichiers et les couleurs de `src/config/brand.ts`.
+
+## Portail membre (phase 2)
+
+- **Rôles** : `superadmin` (président) gère tout ; `bureau` gère les données et ouvre les accès
+  **membres** uniquement ; `membre` voit en lecture seule sa fiche, ses cotisations, le total de la
+  caisse (`stats/caisse`), la liste des membres, les annonces, les événements et la galerie.
+- **Connexion par téléphone, sans SMS** : Firebase Auth exige un email ; on utilise
+  `<numéro>.vN@tel.invalid` (domaine réservé, personne ne peut le posséder). `logins/{numéro}`
+  indique le compte actuel d'un numéro (lisible avant connexion, `get` seulement).
+- **Redonner un mot de passe** sans serveur : un nouveau compte (`vN+1`) est créé, `logins/` pointe
+  dessus et l'ancien est désactivé (`actif: false`, `remplacePar`). Même numéro pour le membre.
+- **Chacun change son propre mot de passe** dans « Mon compte ».
+- **Règles Firestore** : `firestore.rules` (à publier dans la console : Firestore → Règles).
+
+### Tests locaux (émulateurs, sans toucher la vraie base)
+
+```bash
+# terminal 1 — émulateurs Auth (9099) + Firestore (8089), Java requis
+npx firebase-tools emulators:start --only firestore,auth --project gestion-associations-app
+# terminal 2 — l'app branchée sur les émulateurs
+VITE_USE_EMULATORS=1 npx vite
+```
+
+`VITE_USE_EMULATORS` n'agit qu'en développement (`import.meta.env.DEV`), jamais en production.
+

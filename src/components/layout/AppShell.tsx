@@ -4,6 +4,7 @@ import { useBrand } from '../../contexts/BrandContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useOnline } from '../../hooks/useOnline'
 import { BrandMark } from './BrandMark'
+import { navItems } from '../../config/navigation'
 
 const roleLabels: Record<string, string> = {
   superadmin: 'Super-admin',
@@ -11,21 +12,13 @@ const roleLabels: Record<string, string> = {
   membre: 'Membre',
 }
 
-const navItems = [
-  { to: '/', label: 'Tableau de bord', end: true },
-  { to: '/membres', label: 'Membres' },
-  { to: '/cotisations', label: 'Cotisations' },
-  { to: '/evenements', label: 'Événements' },
-  { to: '/annonces', label: 'Annonces' },
-  { to: '/galerie', label: 'Galerie' },
-  { to: '/whatsapp', label: 'WhatsApp' },
-]
 
 export function AppShell({ children }: { children: ReactNode }) {
   const brand = useBrand()
-  const { profile, logout } = useAuth()
+  const { profile, isStaff, logout } = useAuth()
   const navigate = useNavigate()
   const online = useOnline()
+  const items = navItems.filter((item) => profile && item.roles.includes(profile.role))
 
   async function handleLogout() {
     await logout()
@@ -40,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-semibold text-gray-900">{brand.associationName}</span>
         </div>
         <nav className="flex-1 space-y-1 px-2">
-          {navItems.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -54,18 +47,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               {item.label}
             </NavLink>
           ))}
-          {profile?.role === 'superadmin' && (
-            <NavLink
-              to="/parametres"
-              className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-primary/10 text-primary' : 'text-gray-600 hover:bg-gray-100'
-                }`
-              }
-            >
-              Paramètres
-            </NavLink>
-          )}
         </nav>
         <div className="border-t border-gray-200 p-4">
           <p className="text-sm font-medium text-gray-900">{profile?.nom}</p>
@@ -90,12 +71,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-2 md:hidden">
-          {navItems.concat(profile?.role === 'superadmin' ? [{ to: '/parametres', label: 'Paramètres' }] : []).map(
+          {items.map(
             (item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={'end' in item ? item.end : undefined}
+                end={item.end}
                 className={({ isActive }) =>
                   `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${
                     isActive ? 'bg-primary/10 text-primary' : 'text-gray-600'
@@ -109,8 +90,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         {!online && (
           <div role="status" className="bg-amber-100 px-4 py-2 text-sm text-amber-900">
-            Hors ligne : les données affichées sont celles du dernier chargement. Les ajouts et
-            modifications nécessitent une connexion.
+            Hors ligne : les données affichées sont celles du dernier chargement.
+            {isStaff && ' Les ajouts et modifications nécessitent une connexion.'}
           </div>
         )}
         <main className="p-4 md:p-6">{children}</main>

@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { useAuth } from '../contexts/AuthContext'
 import { useGallery } from '../hooks/useGallery'
 import { uploadImage } from '../lib/cloudinary'
 import { today } from '../lib/format'
@@ -10,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 
 export function Galerie() {
+  const { isStaff } = useAuth()
   const { data: items, loading } = useGallery()
   const [titre, setTitre] = useState('')
   const [album, setAlbum] = useState('')
@@ -60,6 +62,8 @@ export function Galerie() {
     <div className="space-y-6">
       <h1 className="text-xl font-semibold text-gray-900">Galerie</h1>
 
+      {isStaff && (
+        <>
       <Card>
         <h2 className="mb-4 text-sm font-semibold text-gray-900">Ajouter une photo</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -94,6 +98,8 @@ export function Galerie() {
           </div>
         </form>
       </Card>
+        </>
+      )}
 
       {albums.length > 0 && (
         <div className="flex items-center gap-3">
@@ -122,12 +128,14 @@ export function Galerie() {
               </a>
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-2 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                 <p className="truncate text-xs text-white">{item.titre}</p>
-                <button
-                  className="pointer-events-auto mt-1 self-start text-xs text-red-300 hover:underline"
-                  onClick={() => handleDelete(item.id)}
-                >
-                  Supprimer
-                </button>
+                {isStaff && (
+                  <button
+                    className="pointer-events-auto mt-1 self-start text-xs text-red-300 hover:underline"
+                    onClick={() => handleDelete(item.id)}
+                  >
+                    Supprimer
+                  </button>
+                )}
               </div>
             </div>
           ))}
