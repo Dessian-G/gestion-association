@@ -3,7 +3,7 @@ import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestor
 import { db } from '../lib/firebase'
 import { useMembers } from '../hooks/useMembers'
 import { uploadImage } from '../lib/cloudinary'
-import { formatPhone } from '../lib/whatsapp'
+import { buildPhone, countries, displayPhone, splitPhone } from '../lib/countries'
 import { formatDate, today } from '../lib/format'
 import { useBrand } from '../contexts/BrandContext'
 import { useOnline } from '../hooks/useOnline'
@@ -17,6 +17,7 @@ const emptyForm = {
   prenom: '',
   nom: '',
   telephone: '',
+  phoneCode: '',
   email: '',
   dateAdhesion: today(),
   statut: 'actif' as MemberStatut,
@@ -49,7 +50,10 @@ export function Membres() {
     setForm({
       prenom: member.prenom,
       nom: member.nom,
-      telephone: member.telephone,
+      ...(() => {
+        const { code, local } = splitPhone(member.telephone, brand.defaultCountryCode)
+        return { telephone: local, phoneCode: code }
+      })(),
       email: member.email,
       dateAdhesion: member.dateAdhesion,
       statut: member.statut,
@@ -62,7 +66,7 @@ export function Membres() {
 
   function startCreate() {
     setEditingId(null)
-    setForm(emptyForm)
+    setForm({ ...emptyForm, phoneCode: brand.defaultCountryCode })
     setPhotoFile(null)
     setFormError(null)
     setShowForm(true)
@@ -78,12 +82,13 @@ export function Membres() {
         photoUrl = await uploadImage(photoFile)
       }
 
+      const { phoneCode, ...fields } = form
       const data = {
-        ...form,
+        ...fields,
         prenom: form.prenom.trim(),
         nom: form.nom.trim(),
         email: form.email.trim(),
-        telephone: formatPhone(form.telephone, brand.defaultCountryCode),
+        telephone: buildPhone(phoneCode, form.telephone),
         ...(photoUrl ? { photoUrl } : {}),
       }
 
@@ -158,15 +163,36 @@ export function Membres() {
               />
             </div>
             <div>
-              <Label>Téléphone (WhatsApp)</Label>
-              <Input
-                required
-                type="tel"
-                inputMode="tel"
-                placeholder={`+${brand.defaultCountryCode} …`}
-                value={form.telephone}
-                onChange={(e) => setForm({ ...form, telephone: e.target.value })}
-              />
+              <Label htmlFor="m-tel">Téléphone (WhatsApp)</Label>
+              <div className="flex gap-2">
+                <Select
+                  aria-label="Pays"
+                  value={form.phoneCode}
+                  onChange={(e) => setForm({ ...form, phoneCode: e.target.value })}
+                  className="max-w-[9.5rem]"
+                >
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.flag} {c.name} +{c.code}
+                    </option>
+                  ))}
+                  <option value="">Autre pays (saisir +…)</option>
+                </Select>
+                <Input
+                  id="m-tel"
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  placeholder={form.phoneCode === '225' ? '07 07 12 34 56' : form.phoneCode ? 'numéro local' : '+…'}
+                  value={form.telephone}
+                  onChange={(e) => setForm({ ...form, telephone: e.target.value })}
+                />
+              </div>
+              {form.telephone.trim() && (
+                <p className="mt-1 text-xs text-gray-500">
+                  WhatsApp : {displayPhone(buildPhone(form.phoneCode, form.telephone), brand.defaultCountryCode)}
+                </p>
+              )}
             </div>
             <div>
               <Label>Email</Label>
@@ -247,7 +273,7 @@ export function Membres() {
                       {m.prenom} {m.nom}
                     </span>
                   </td>
-                  <td className="py-2 pr-4 text-gray-600">{formatPhone(m.telephone, brand.defaultCountryCode)}</td>
+                  <td className="py-2 pr-4 text-gray-600">{displayPhone(m.telephone, brand.defaultCountryCode)}</td>
                   <td className="py-2 pr-4 text-gray-600">{formatDate(m.dateAdhesion)}</td>
                   <td className="py-2 pr-4">
                     <Badge tone={m.statut === 'actif' ? 'green' : 'gray'}>{m.statut}</Badge>

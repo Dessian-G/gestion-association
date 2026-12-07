@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useMembers } from '../hooks/useMembers'
 import { useCotisations } from '../hooks/useCotisations'
-import { buildWhatsAppLink, formatPhone } from '../lib/whatsapp'
+import { buildWhatsAppLink } from '../lib/whatsapp'
+import { displayPhone } from '../lib/countries'
 import { useBrand } from '../contexts/BrandContext'
 import { currentMonth, currentYear } from '../lib/format'
 import { Card } from '../components/ui/Card'
@@ -129,7 +130,7 @@ export function WhatsApp() {
                 checked={selected.has(m.id)}
                 onChange={() => toggleOne(m.id)}
               />
-              {m.prenom} {m.nom} — {formatPhone(m.telephone, brand.defaultCountryCode)}
+              {m.prenom} {m.nom} — {displayPhone(m.telephone, brand.defaultCountryCode)}
             </label>
           ))}
           {withPhone.length === 0 && (
