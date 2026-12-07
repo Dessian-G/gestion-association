@@ -13,6 +13,7 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
+import { ChangePasswordCard } from '../components/ChangePasswordCard'
 
 const roleLabels: Record<Role, string> = {
   superadmin: 'Super-admin',
@@ -248,6 +249,8 @@ export function Parametres() {
           </div>
         </form>
       </Card>
+
+      <ChangePasswordCard />
 
       <Card>
         <h2 className="mb-4 text-sm font-semibold text-gray-900">Créer un compte</h2>
