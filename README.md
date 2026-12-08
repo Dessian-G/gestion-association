@@ -78,14 +78,32 @@ Connecte le repo GitHub à Vercel, renseigne les mêmes variables d'environnemen
 - **Chacun change son propre mot de passe** dans « Mon compte ».
 - **Règles Firestore** : `firestore.rules` (à publier dans la console : Firestore → Règles).
 
-### Tests locaux (émulateurs, sans toucher la vraie base)
+### Cotisations : outils de la trésorerie
+
+- **Appel de cotisations** : crée en une fois la cotisation impayée de tous les membres actifs pour un
+  type + une période. Les membres qui l'ont déjà (payée ou non) sont ignorés : relancer ne crée aucun doublon.
+- **Imprimer le bilan** : le navigateur imprime (ou enregistre en PDF) le point de la période filtrée,
+  sans menu ni formulaires, avec le nom de l'association et la date.
+- **Enregistré par** : colonne du tableau et de l'export CSV (qui a saisi chaque paiement).
+- **Relances WhatsApp** : `{prenom}`, `{nom}` et `{reste}` (reste à payer du membre) dans le message.
+
+### Tests
+
+```bash
+npm test             # tests unitaires (calculs, numéros, formats) — aucun réseau
+npm run test:rules   # règles Firestore sur l'émulateur (Java requis)
+```
+
+Parcours complet dans Edge, sur les émulateurs (jamais la vraie base : les requêtes vers
+*.googleapis.com sont bloquées par le test, qui remet les émulateurs à zéro au départ) :
 
 ```bash
 # terminal 1 — émulateurs Auth (9099) + Firestore (8089), Java requis
 npx firebase-tools emulators:start --only firestore,auth --project gestion-associations-app
 # terminal 2 — l'app branchée sur les émulateurs
-VITE_USE_EMULATORS=1 npx vite
+VITE_USE_EMULATORS=1 npx vite --port 5199
+# terminal 3 — captures dans test-results/
+npm run test:e2e
 ```
 
 `VITE_USE_EMULATORS` n'agit qu'en développement (`import.meta.env.DEV`), jamais en production.
-

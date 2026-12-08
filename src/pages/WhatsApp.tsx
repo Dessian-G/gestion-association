@@ -4,7 +4,8 @@ import { useCotisations } from '../hooks/useCotisations'
 import { buildWhatsAppLink } from '../lib/whatsapp'
 import { displayPhone } from '../lib/countries'
 import { useBrand } from '../contexts/BrandContext'
-import { currentMonth, currentYear } from '../lib/format'
+import { currentMonth, currentYear, formatMoney } from '../lib/format'
+import { personaliserMessage, resteDuParMembre } from '../lib/cotisations'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Label, Textarea } from '../components/ui/Input'
@@ -27,6 +28,9 @@ export function WhatsApp() {
         .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`)),
     [members],
   )
+
+  // Reste à payer cumulé de chaque membre, pour {reste} dans le message.
+  const restes = useMemo(() => resteDuParMembre(cotisations), [cotisations])
 
   // Membres actifs sans cotisation payée pour le mois ou l'année en cours (relances).
   const enRetardIds = useMemo(() => {
@@ -60,7 +64,7 @@ export function WhatsApp() {
   }
 
   function handleGenerate() {
-    // {prenom} et {nom} dans le message sont remplacés pour chaque destinataire.
+    // {prenom}, {nom} et {reste} dans le message sont remplacés pour chaque destinataire.
     const links = withPhone
       .filter((m) => selected.has(m.id))
       .map((m) => ({
@@ -68,7 +72,7 @@ export function WhatsApp() {
         nom: `${m.prenom} ${m.nom}`,
         lien: buildWhatsAppLink(
           m.telephone,
-          message.replaceAll('{prenom}', m.prenom).replaceAll('{nom}', m.nom),
+          personaliserMessage(message, m, formatMoney(restes.get(m.id) ?? 0, brand.currency)),
           brand.defaultCountryCode,
         ),
       }))
@@ -95,8 +99,20 @@ export function WhatsApp() {
           placeholder="Bonjour {prenom}, …"
         />
         <p className="mt-1 text-xs text-gray-500">
-          Astuce : écris {'{prenom}'} pour que chaque message commence par le prénom du destinataire.
+          Astuce : {'{prenom}'} et {'{nom}'} sont remplacés par le nom du destinataire, {'{reste}'} par ce
+          qu'il lui reste à payer sur ses cotisations enregistrées.
         </p>
+        <button
+          type="button"
+          className="mt-2 text-xs text-primary hover:underline"
+          onClick={() =>
+            setMessage(
+              `Bonjour {prenom}, petit rappel de ${brand.associationName} : il te reste {reste} à régler sur tes cotisations. Merci d'avance !`,
+            )
+          }
+        >
+          Utiliser le modèle de relance
+        </button>
       </Card>
 
       <Card>

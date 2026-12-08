@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { CaisseStats, Cotisation } from '../types'
+import { computeCaisseStats } from '../lib/cotisations'
 
 const ref = () => doc(db, 'stats', 'caisse')
 
@@ -35,19 +36,6 @@ function canonical(parAnnee: Record<string, number>) {
     .join('|')
 }
 
-function computeStats(cotisations: Cotisation[], devise: string): Omit<CaisseStats, 'majLe'> {
-  const parAnnee: Record<string, number> = {}
-  let totalEncaisse = 0
-  for (const c of cotisations) {
-    const montant = c.montantPaye || 0
-    if (!montant) continue
-    totalEncaisse += montant
-    const annee = (c.datePaiement || '').slice(0, 4) || 'inconnue'
-    parAnnee[annee] = (parAnnee[annee] ?? 0) + montant
-  }
-  return { totalEncaisse, parAnnee, devise }
-}
-
 /**
  * Côté bureau : recalcule le total à partir de toutes les cotisations et met à jour
  * stats/caisse s'il a changé. Les membres ne pouvant pas lire les cotisations des autres,
@@ -57,7 +45,7 @@ export function useCaisseSync(cotisations: Cotisation[], loading: boolean, devis
   const { stats: current, loaded } = useCaisseState()
   useEffect(() => {
     if (!enabled || loading || !loaded) return
-    const next = computeStats(cotisations, devise)
+    const next = computeCaisseStats(cotisations, devise)
     const same =
       current &&
       current.totalEncaisse === next.totalEncaisse &&

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useCotisations } from '../hooks/useCotisations'
 import { useMembers } from '../hooks/useMembers'
@@ -7,24 +7,23 @@ import { useAuth } from '../contexts/AuthContext'
 import { useBrand } from '../contexts/BrandContext'
 import { useOnline } from '../hooks/useOnline'
 import { useCaisseSync } from '../hooks/useCaisse'
-import { currencyLabel, formatMoney, today, currentMonth } from '../lib/format'
-import type { Cotisation, CotisationStatut, CotisationType, Member } from '../types'
+import { useCollection } from '../hooks/useCollection'
+import { currencyLabel, formatDate, formatMoney, today, currentMonth } from '../lib/format'
+import {
+  computeMontantPaye,
+  filtrerCotisations,
+  membresSansCotisation,
+  pointCotisations,
+  resteDuParMembre,
+  statutLabels,
+  toCsv,
+  typeLabels,
+} from '../lib/cotisations'
+import type { Cotisation, CotisationStatut, CotisationType, Member, UserDoc } from '../types'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input, Label, Select } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
-
-const typeLabels: Record<CotisationType, string> = {
-  mensuelle: 'Mensuelle',
-  annuelle: 'Annuelle',
-  evenement: 'Événementielle',
-}
-
-const statutLabels: Record<CotisationStatut, string> = {
-  paye: 'Payé',
-  partiel: 'Partiel',
-  impaye: 'Impayé',
-}
 
 function makeEmptyForm() {
   return {
@@ -42,16 +41,6 @@ function makeEmptyForm() {
 
 type FormState = ReturnType<typeof makeEmptyForm>
 
-function toCsv(rows: Array<Record<string, string | number>>): string {
-  if (rows.length === 0) return ''
-  const headers = Object.keys(rows[0])
-  const lines = [headers.join(',')]
-  for (const row of rows) {
-    lines.push(headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(','))
-  }
-  return lines.join('\n')
-}
-
 function downloadCsv(filename: string, csv: string) {
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
@@ -62,13 +51,8 @@ function downloadCsv(filename: string, csv: string) {
   URL.revokeObjectURL(url)
 }
 
-// Montant réellement encaissé selon le statut : 0 si impayé, le montant dû si payé,
-// la saisie du trésorier si partiel.
-function computeMontantPaye(form: FormState): number {
-  const montant = Number(form.montant) || 0
-  if (form.statut === 'impaye') return 0
-  if (form.statut === 'paye') return form.montantPaye ? Number(form.montantPaye) : montant
-  return Math.min(Number(form.montantPaye) || 0, montant)
+function periodeParDefaut(type: CotisationType) {
+  return type === 'annuelle' ? String(new Date().getFullYear()) : type === 'mensuelle' ? currentMonth() : ''
 }
 
 function memberName(m: Member | undefined, fallback: string) {
@@ -81,6 +65,7 @@ export function Cotisations() {
   const online = useOnline()
   const { data: cotisations, loading } = useCotisations()
   const { data: members } = useMembers()
+  const { data: users } = useCollection<UserDoc & { id: string }>('users')
   useCaisseSync(cotisations, loading, brand.currency, true)
 
   const [form, setForm] = useState<FormState>(makeEmptyForm)
@@ -89,8 +74,12 @@ export function Cotisations() {
   const [formError, setFormError] = useState<string | null>(null)
   const [filterPeriode, setFilterPeriode] = useState(currentMonth())
   const [filterType, setFilterType] = useState<'' | CotisationType>('')
+  const [appel, setAppel] = useState({ type: 'mensuelle' as CotisationType, periode: currentMonth(), montant: '' })
+  const [appelBusy, setAppelBusy] = useState(false)
+  const [appelMsg, setAppelMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
+  const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.nom])), [users])
   const sortedMembers = useMemo(
     () => [...members].sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`)),
     [members],
@@ -101,22 +90,23 @@ export function Cotisations() {
   )
 
   const filtered = useMemo(
-    () =>
-      cotisations
-        .filter((c) => (!filterPeriode || c.periode === filterPeriode) && (!filterType || c.type === filterType))
-        .sort((a, b) => (b.datePaiement ?? '').localeCompare(a.datePaiement ?? '')),
+    () => filtrerCotisations(cotisations, { periode: filterPeriode, type: filterType }),
     [cotisations, filterPeriode, filterType],
   )
+  const { totalEncaisse, totalDu, membresActifs, membresAJour, membresEnRetard, tauxRecouvrement } = useMemo(
+    () => pointCotisations(filtered, members),
+    [filtered, members],
+  )
+  const resteParMembre = useMemo(() => resteDuParMembre(filtered), [filtered])
+  const aAppeler = useMemo(
+    () => (appel.periode.trim() ? membresSansCotisation(members, cotisations, appel.type, appel.periode) : []),
+    [members, cotisations, appel.type, appel.periode],
+  )
 
-  const totalEncaisse = filtered.reduce((sum, c) => sum + (c.montantPaye || 0), 0)
-  const totalDu = filtered.reduce((sum, c) => sum + (c.montant || 0), 0)
-  const membresActifs = members.filter((m) => m.statut === 'actif')
-  const aJourIds = new Set(filtered.filter((c) => c.statut === 'paye').map((c) => c.memberId))
-  const membresAJour = membresActifs.filter((m) => aJourIds.has(m.id))
-  const membresEnRetard = membresActifs.filter((m) => !aJourIds.has(m.id))
-  const tauxRecouvrement = membresActifs.length
-    ? Math.round((membresAJour.length / membresActifs.length) * 100)
-    : 0
+  function enregistreParNom(uid: string) {
+    if (!uid) return '—'
+    return userNames.get(uid) ?? '—'
+  }
 
   function resetForm() {
     setForm(makeEmptyForm())
@@ -153,7 +143,7 @@ export function Cotisations() {
       devise: brand.currency,
       methode: form.statut === 'impaye' ? '' : form.methode || brand.paymentMethods[0] || '',
       statut: form.statut,
-      montantPaye: computeMontantPaye(form),
+      montantPaye: computeMontantPaye(form.statut, Number(form.montant), Number(form.montantPaye) || undefined),
       datePaiement: form.statut === 'impaye' ? '' : form.datePaiement,
       note: form.note.trim(),
       enregistrePar: profile?.uid ?? '',
@@ -188,6 +178,51 @@ export function Cotisations() {
     if (editingId === c.id) resetForm()
   }
 
+  async function handleAppel(e: FormEvent) {
+    e.preventDefault()
+    const montant = Number(appel.montant)
+    const periode = appel.periode.trim()
+    if (!periode || !(montant > 0) || aAppeler.length === 0) return
+    const libelle = `${typeLabels[appel.type].toLowerCase()} ${periode}`
+    if (
+      !confirm(
+        `Créer la cotisation ${libelle} de ${formatMoney(montant, brand.currency)} (impayée) pour ${aAppeler.length} membre(s) ?`,
+      )
+    )
+      return
+    setAppelBusy(true)
+    setAppelMsg(null)
+    try {
+      // Un lot Firestore accepte 500 écritures au maximum.
+      for (let i = 0; i < aAppeler.length; i += 400) {
+        const batch = writeBatch(db)
+        for (const m of aAppeler.slice(i, i + 400)) {
+          batch.set(doc(collection(db, 'cotisations')), {
+            memberId: m.id,
+            type: appel.type,
+            periode,
+            montant,
+            devise: brand.currency,
+            methode: '',
+            statut: 'impaye',
+            montantPaye: 0,
+            datePaiement: '',
+            note: 'Appel de cotisations',
+            enregistrePar: profile?.uid ?? '',
+          })
+        }
+        await batch.commit()
+      }
+      setAppelMsg({ ok: true, text: `${aAppeler.length} cotisation(s) ${libelle} créée(s), en attente de paiement.` })
+      setFilterPeriode(periode)
+      setFilterType(appel.type)
+    } catch (err) {
+      setAppelMsg({ ok: false, text: err instanceof Error ? err.message : "Erreur lors de l'appel de cotisations." })
+    } finally {
+      setAppelBusy(false)
+    }
+  }
+
   function handleExport() {
     const rows = filtered.map((c) => ({
       membre: memberName(membersById.get(c.memberId), c.memberId),
@@ -200,6 +235,7 @@ export function Cotisations() {
       statut: statutLabels[c.statut] ?? c.statut,
       datePaiement: c.datePaiement ?? '',
       note: c.note ?? '',
+      enregistrePar: enregistreParNom(c.enregistrePar),
     }))
     downloadCsv(`cotisations-${filterPeriode || 'toutes'}.csv`, toCsv(rows))
   }
@@ -209,9 +245,9 @@ export function Cotisations() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-gray-900">Cotisations</h1>
+      <h1 className="no-print text-xl font-semibold text-gray-900">Cotisations</h1>
 
-      <Card>
+      <Card className="no-print">
         <h2 className="mb-4 text-sm font-semibold text-gray-900">
           {editingId ? 'Modifier la cotisation' : 'Enregistrer une cotisation'}
         </h2>
@@ -239,9 +275,7 @@ export function Cotisations() {
               value={form.type}
               onChange={(e) => {
                 const type = e.target.value as CotisationType
-                const periode =
-                  type === 'annuelle' ? String(new Date().getFullYear()) : type === 'mensuelle' ? currentMonth() : ''
-                setForm({ ...form, type, periode })
+                setForm({ ...form, type, periode: periodeParDefaut(type) })
               }}
             >
               {Object.entries(typeLabels).map(([value, label]) => (
@@ -351,8 +385,82 @@ export function Cotisations() {
         </form>
       </Card>
 
+      <Card className="no-print">
+        <h2 className="text-sm font-semibold text-gray-900">Appel de cotisations</h2>
+        <p className="mb-4 text-sm text-gray-500">
+          Crée en une fois la cotisation (impayée) de tous les membres actifs pour une période. Les membres
+          qui ont déjà une cotisation de ce type pour cette période sont ignorés : pas de doublon.
+        </p>
+        <form onSubmit={handleAppel} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+          <div>
+            <Label htmlFor="a-type">Type</Label>
+            <Select
+              id="a-type"
+              value={appel.type}
+              onChange={(e) => {
+                const type = e.target.value as CotisationType
+                setAppel({ ...appel, type, periode: periodeParDefaut(type) })
+                setAppelMsg(null)
+              }}
+            >
+              {Object.entries(typeLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="a-periode">Période</Label>
+            <Input
+              id="a-periode"
+              required
+              value={appel.periode}
+              onChange={(e) => {
+                setAppel({ ...appel, periode: e.target.value })
+                setAppelMsg(null)
+              }}
+            />
+          </div>
+          <div>
+            <Label htmlFor="a-montant">Montant par membre ({currencyLabel(brand.currency)})</Label>
+            <Input
+              id="a-montant"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              step={brand.currency === 'XOF' ? '1' : '0.01'}
+              required
+              value={appel.montant}
+              onChange={(e) => setAppel({ ...appel, montant: e.target.value })}
+            />
+          </div>
+          <Button type="submit" disabled={appelBusy || !online || aAppeler.length === 0}>
+            {appelBusy ? 'Création…' : `Lancer l'appel (${aAppeler.length})`}
+          </Button>
+        </form>
+        <p className="mt-2 text-xs text-gray-500">
+          {appel.periode.trim()
+            ? aAppeler.length === 0
+              ? 'Tous les membres actifs ont déjà cette cotisation.'
+              : `${aAppeler.length} membre(s) actif(s) concerné(s).`
+            : 'Indique une période.'}
+        </p>
+        {appelMsg && (
+          <p className={`mt-2 text-sm ${appelMsg.ok ? 'text-green-700' : 'text-red-600'}`}>{appelMsg.text}</p>
+        )}
+      </Card>
+
       <Card>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="print-only mb-4">
+          <p className="text-lg font-semibold text-gray-900">{brand.associationName}</p>
+          <p className="text-sm text-gray-700">
+            Bilan des cotisations — {filterPeriode ? `période ${filterPeriode}` : 'toutes périodes'}
+            {filterType ? ` — ${typeLabels[filterType]}` : ''}
+          </p>
+          <p className="text-xs text-gray-500">Édité le {formatDate(today())}</p>
+        </div>
+        <div className="no-print mb-4 flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-sm font-semibold text-gray-900">Point des cotisations</h2>
           <div className="flex flex-wrap items-end gap-3">
             <div>
@@ -388,6 +496,9 @@ export function Cotisations() {
             <Button type="button" variant="ghost" onClick={handleExport} disabled={filtered.length === 0}>
               Export CSV
             </Button>
+            <Button type="button" variant="ghost" onClick={() => window.print()}>
+              Imprimer le bilan
+            </Button>
           </div>
         </div>
 
@@ -420,11 +531,19 @@ export function Cotisations() {
                 En retard ({membresEnRetard.length})
               </summary>
               <ul className="mt-2 space-y-1 text-sm text-gray-700">
-                {membresEnRetard.map((m) => (
-                  <li key={m.id}>
-                    {m.prenom} {m.nom}
-                  </li>
-                ))}
+                {membresEnRetard.map((m) => {
+                  const reste = resteParMembre.get(m.id)
+                  return (
+                    <li key={m.id} className="flex justify-between gap-2">
+                      <span>
+                        {m.prenom} {m.nom}
+                      </span>
+                      <span className="text-gray-500">
+                        {reste ? `reste ${formatMoney(reste, brand.currency)}` : 'rien enregistré'}
+                      </span>
+                    </li>
+                  )
+                })}
               </ul>
             </details>
             <details className="rounded-lg border border-gray-200 p-3">
@@ -448,7 +567,7 @@ export function Cotisations() {
           <p className="text-sm text-gray-500">Aucune cotisation pour ces filtres.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500">
                   <th className="py-2 pr-4">Membre</th>
@@ -456,7 +575,8 @@ export function Cotisations() {
                   <th className="py-2 pr-4">Montant</th>
                   <th className="py-2 pr-4">Méthode</th>
                   <th className="py-2 pr-4">Statut</th>
-                  <th className="py-2 pr-4"></th>
+                  <th className="py-2 pr-4">Enregistré par</th>
+                  <th className="no-print py-2 pr-4"></th>
                 </tr>
               </thead>
               <tbody>
@@ -477,7 +597,8 @@ export function Cotisations() {
                         {statutLabels[c.statut] ?? c.statut}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap py-2 pr-4 text-right">
+                    <td className="py-2 pr-4 text-gray-600">{enregistreParNom(c.enregistrePar)}</td>
+                    <td className="no-print whitespace-nowrap py-2 pr-4 text-right">
                       {c.statut !== 'paye' && (
                         <button
                           className="text-green-700 hover:underline disabled:opacity-50"

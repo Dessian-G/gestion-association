@@ -10,3 +10,25 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Impression (bilan pour l'assemblée) : on ne garde que le contenu utile. */
+.print-only {
+  display: none;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #fff;
+  }
+  details > :not(summary) {
+    display: block !important;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+}

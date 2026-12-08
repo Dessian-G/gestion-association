@@ -26,8 +26,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 md:flex">
-      <aside className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-gray-200 md:bg-white">
+    <div className="min-h-screen bg-gray-50 md:flex print:block print:bg-white">
+      <aside className="hidden no-print md:flex md:w-64 md:flex-col md:border-r md:border-gray-200 md:bg-white">
         <div className="flex items-center gap-2 px-4 py-5">
           <BrandMark />
           <span className="font-semibold text-gray-900">{brand.associationName}</span>
@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1">
-        <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:hidden">
+        <header className="flex no-print items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:hidden">
           <span className="flex items-center gap-2 font-semibold text-gray-900">
             <BrandMark size={28} />
             {brand.associationName}
@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             Déconnexion
           </button>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-2 md:hidden">
+        <nav className="flex no-print gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-2 md:hidden">
           {items.map(
             (item) => (
               <NavLink
@@ -89,12 +89,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
         {!online && (
-          <div role="status" className="bg-amber-100 px-4 py-2 text-sm text-amber-900">
+          <div role="status" className="no-print bg-amber-100 px-4 py-2 text-sm text-amber-900">
             Hors ligne : les données affichées sont celles du dernier chargement.
             {isStaff && ' Les ajouts et modifications nécessitent une connexion.'}
           </div>
         )}
-        <main className="p-4 md:p-6">{children}</main>
+        <main className="p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   )
