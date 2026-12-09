@@ -91,6 +91,14 @@ await page.goto(BASE + '/parametres'); await page.waitForTimeout(1500)
 await page.fill('#p-nom', 'ADEG : Association Des Enfants Guiro')
 await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
 check('nom remis à ADEG', (await nomVisible()) === 'ADEG : Association Des Enfants Guiro')
+// Logo retiré puis remis d'origine en un clic.
+const logoMenu = () => page.locator('aside img').first()
+await page.click('button:has-text("Retirer")')
+await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
+check('logo retiré', (await page.locator('aside img').count()) === 0)
+await page.click("button:has-text(\"Remettre le logo d'origine\")")
+await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
+check("logo d'origine remis", (await page.locator('aside img').count()) === 1 && (await logoMenu().getAttribute('src')) === '/logo.jpg')
 
 async function addMember(prenom, nom, code, tel) {
   await page.goto(BASE + '/membres'); await page.waitForTimeout(1200)

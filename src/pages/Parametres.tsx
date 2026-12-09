@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { brand as defaultBrand } from '../config/brand'
 import { doc, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useBrand } from '../contexts/BrandContext'
@@ -188,6 +189,18 @@ Numéro de connexion : ${label}`)
                   onClick={() => setBrandForm({ ...brandForm, logoUrl: '' })}
                 >
                   Retirer
+                </button>
+              )}
+              {defaultBrand.logoUrl && (brandForm.logoUrl !== defaultBrand.logoUrl || logoFile) && (
+                <button
+                  type="button"
+                  className="text-sm text-primary hover:underline"
+                  onClick={() => {
+                    setLogoFile(null)
+                    setBrandForm({ ...brandForm, logoUrl: defaultBrand.logoUrl })
+                  }}
+                >
+                  Remettre le logo d'origine
                 </button>
               )}
             </div>
