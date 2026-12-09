@@ -74,6 +74,24 @@ let { ctx, page } = await newPage(false)
 await login(page, 'president@adeg.test', 'Prez-123456')
 check('connexion par email → tableau de bord', (await body(page)).includes('Tableau de bord'))
 
+// Nom de l'association modifié dans Paramètres : il doit rester le même à chaque rafraîchissement
+// (bug du 2026-12-09 : le nom alternait entre la valeur enregistrée et celle par défaut).
+const nomVisible = async () => (await page.locator('aside span.font-semibold').first().innerText()).trim()
+await page.goto(BASE + '/parametres'); await page.waitForTimeout(1500)
+await page.fill('#p-nom', 'Association Test Renommée')
+await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
+const vus = []
+for (let i = 0; i < 4; i++) { await page.reload(); await page.waitForTimeout(2500); vus.push(await nomVisible()) }
+check('nom enregistré stable après 4 rafraîchissements', vus.every((n) => n === 'Association Test Renommée'), vus.join(' | '))
+await ctx.close()
+;({ ctx, page } = await newPage(false))
+await login(page, 'president@adeg.test', 'Prez-123456')
+check('après reconnexion : nom enregistré affiché', (await nomVisible()) === 'Association Test Renommée')
+await page.goto(BASE + '/parametres'); await page.waitForTimeout(1500)
+await page.fill('#p-nom', 'ADEG : Association Des Enfants Guiro')
+await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
+check('nom remis à ADEG', (await nomVisible()) === 'ADEG : Association Des Enfants Guiro')
+
 async function addMember(prenom, nom, code, tel) {
   await page.goto(BASE + '/membres'); await page.waitForTimeout(1200)
   await page.click('text=+ Ajouter un membre')
