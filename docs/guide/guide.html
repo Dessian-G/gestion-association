@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guide d'utilisation — Application ADEG</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { color: #175818; line-height: 1.25; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2.5px solid #F27E0D; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .section { break-before: page; }
+  .shot { display: block; margin: 3mm auto 4mm; border: 1px solid #d1d5db; border-radius: 6px; max-width: 100%; break-inside: avoid; }
+  .w60 { width: 60%; } .w75 { width: 75%; } .w85 { width: 85%; } .w100 { width: 100%; }
+  .phone { width: 58mm; }
+  .row { display: flex; gap: 6mm; align-items: flex-start; break-inside: avoid; }
+  .row > div { flex: 1; }
+  .tip, .warn { border-radius: 6px; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  .tip { background: #ecf5ec; border-left: 4px solid #175818; }
+  .warn { background: #fff4e8; border-left: 4px solid #F27E0D; }
+  .tip b:first-child, .warn b:first-child { display: block; margin-bottom: 0.8mm; }
+  b.btn { background: #175818; color: #fff; padding: 0 1.6mm; border-radius: 3px; font-weight: 600; white-space: nowrap; }
+  b.lnk { color: #175818; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; break-inside: avoid; }
+  th, td { border: 1px solid #d1d5db; padding: 1.6mm 2.4mm; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  /* Couverture */
+  .cover { height: 255mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .cover img { width: 52mm; margin-bottom: 10mm; }
+  .cover h1 { font-size: 26pt; margin: 0 0 4mm; }
+  .cover .sub { font-size: 13pt; color: #4b5563; margin-bottom: 14mm; }
+  .cover .url { font-size: 14pt; font-weight: 600; color: #fff; background: #175818; padding: 3mm 7mm; border-radius: 8px; }
+  .cover .date { margin-top: 18mm; color: #6b7280; }
+  .toc { columns: 2; column-gap: 10mm; padding-left: 5mm; }
+  .toc li { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img src="logo.jpg" alt="">
+  <h1>Guide d'utilisation de l'application</h1>
+  <div class="sub">ADEG : Association Des Enfants Guiro<br>Pour le président et les membres du bureau</div>
+  <div class="url">gestion-associations.vercel.app</div>
+  <div class="date">Décembre 2026</div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>L'essentiel</h2>
+  <p>L'application regroupe la liste des membres, les cotisations, la caisse, les annonces, les événements et les photos de l'association. Elle s'ouvre dans le navigateur du téléphone ou de l'ordinateur, à l'adresse <b>gestion-associations.vercel.app</b>.</p>
+
+  <h3>Qui peut faire quoi ?</h3>
+  <table>
+    <tr><th style="width:24%">Compte</th><th>Ce qu'il peut faire</th></tr>
+    <tr><td><b>Président</b></td><td>Tout : membres, cotisations, annonces, événements, photos, WhatsApp, <b>Paramètres</b> (nom, logo, couleurs, moyens de paiement) et création des comptes du bureau.</td></tr>
+    <tr><td><b>Bureau</b><br>(trésorière, secrétaire…)</td><td>Membres, cotisations (saisie, modification, suppression), annonces, événements, photos, WhatsApp. Pas d'accès aux Paramètres.</td></tr>
+    <tr><td><b>Membre</b></td><td>Lecture seule : sa fiche, ses cotisations et ce qu'il lui reste à payer, le total de la caisse, la liste des membres, les annonces, les événements et la galerie. Il ne peut rien modifier.</td></tr>
+  </table>
+
+  <h3>Installer l'application sur le téléphone</h3>
+  <p>Ce n'est pas obligatoire, mais l'appli s'ouvre alors comme une vraie application, avec l'icône de l'ADEG.</p>
+  <ul>
+    <li><b>Android (Chrome)</b> : ouvrir le site, menu <b>⋮</b> en haut à droite, puis <b>« Installer l'application »</b> (ou « Ajouter à l'écran d'accueil »).</li>
+    <li><b>iPhone (Safari)</b> : ouvrir le site, bouton <b>Partager</b> (carré avec une flèche), puis <b>« Sur l'écran d'accueil »</b>.</li>
+  </ul>
+
+  <div class="tip"><b>Bon à savoir</b>
+    Sans connexion Internet, l'appli affiche les dernières données chargées. Pour ajouter ou modifier quelque chose, il faut être connecté : un bandeau jaune le signale.
+  </div>
+
+  <h3>Sommaire</h3>
+  <ol class="toc">
+    <li>Se connecter</li>
+    <li>Le tableau de bord</li>
+    <li>Les membres</li>
+    <li>Donner un accès à un membre</li>
+    <li>Enregistrer un paiement</li>
+    <li>L'appel de cotisations</li>
+    <li>Le point des cotisations et le bilan</li>
+    <li>Relancer sur WhatsApp</li>
+    <li>Annonces, événements, galerie</li>
+    <li>Ce que voient les membres</li>
+    <li>Paramètres (président)</li>
+    <li>Questions fréquentes</li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>1. Se connecter</h2>
+  <div class="row">
+    <div>
+      <ol>
+        <li>Ouvrir <b>gestion-associations.vercel.app</b>.</li>
+        <li>Taper son <b>numéro de téléphone</b> ou son <b>email</b> :
+          <ul>
+            <li>en Côte d'Ivoire, le numéro comme d'habitude : <b>07 07 12 34 56</b> ;</li>
+            <li>à l'étranger, avec <b>+</b> et l'indicatif du pays : <b>+33 6 12 34 56 78</b>.</li>
+          </ul>
+        </li>
+        <li>Taper le <b>mot de passe</b>, puis <b class="btn">Se connecter</b>.</li>
+      </ol>
+      <h3>Changer son mot de passe</h3>
+      <p>Menu <b>Mon compte</b> → « Mon mot de passe » : taper le mot de passe actuel, puis le nouveau deux fois. Chacun ne peut changer que <b>son propre</b> mot de passe.</p>
+      <div class="warn"><b>Une seule session par appareil</b>
+        Sur un même téléphone ou ordinateur, l'application ne garde qu'un compte connecté à la fois. Pour essayer le compte d'un membre sans perdre le vôtre, utilisez une <b>fenêtre de navigation privée</b>.
+      </div>
+      <p>Pour quitter : <b class="lnk">Déconnexion</b>, en bas du menu sur ordinateur ou en haut sur téléphone.</p>
+    </div>
+    <div style="flex:0 0 60mm"><img class="shot phone" src="img/01-connexion.png" alt=""></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>2. Le tableau de bord</h2>
+  <p>C'est la première page après la connexion. Elle donne d'un coup d'œil le nombre de membres actifs, combien sont à jour ce mois-ci, l'argent encaissé ce mois-ci et les prochains événements.</p>
+  <img class="shot w100" src="img/02-tableau-de-bord.png" alt="">
+  <p>Le menu de gauche (en haut sur téléphone) mène à toutes les pages. Votre nom et votre rôle sont affichés en bas du menu.</p>
+
+  <h2 style="margin-top:9mm">3. Les membres</h2>
+  <p>La page <b>Membres</b> liste toutes les fiches. La barre de recherche trouve un membre par son nom, son téléphone ou son email.</p>
+  <img class="shot w100" src="img/03-membres.png" alt="">
+</div>
+
+<div>
+  <div style="break-inside: avoid; break-before: page"><h3 style="margin-top:0">Ajouter un membre</h3>
+  <ol>
+    <li>Cliquer sur <b class="btn">+ Ajouter un membre</b>.</li>
+    <li>Remplir le prénom et le nom, et choisir le <b>pays</b> avant de taper le numéro. C'est important pour les membres à l'étranger.</li>
+    <li>Ajouter une photo si vous le souhaitez, puis <b class="btn">Enregistrer</b>.</li>
+  </ol>
+  <img class="shot w85" src="img/04-ajout-membre.png" alt=""></div>
+  <ul>
+    <li><b class="lnk">Modifier</b> : corriger une fiche (numéro, statut actif ou inactif…).</li>
+    <li><b>Statut « Inactif »</b> : le membre reste dans l'historique, mais il n'est plus compté dans les cotisations à jour et en retard, ni dans les appels de cotisations.</li>
+    <li><b class="lnk" style="color:#dc2626">Supprimer</b> : efface la fiche et coupe son accès à l'appli. Préférez « Inactif » si la personne a déjà payé des cotisations.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>4. Donner un accès à un membre</h2>
+  <p>Chaque membre peut consulter son espace avec son <b>numéro de téléphone</b> et un <b>mot de passe</b>. Pas de SMS, pas d'email nécessaire. Le président et le bureau peuvent ouvrir ces accès.</p>
+  <ol>
+    <li>Page <b>Membres</b>, colonne <b>« Accès appli »</b> : cliquer sur <b class="lnk">Ouvrir un accès</b> sur la ligne du membre. Le numéro doit être renseigné dans sa fiche.</li>
+    <li>L'appli propose un mot de passe provisoire. Vous pouvez le garder ou le changer.</li>
+  </ol>
+  <img class="shot w85" src="img/05-ouvrir-acces.png" alt="">
+  <ol start="3">
+    <li>Valider. Le numéro et le mot de passe s'affichent.</li>
+    <li>Cliquer sur <b class="btn">Envoyer par WhatsApp</b> : le membre reçoit le lien de l'appli, son numéro et son mot de passe.</li>
+  </ol>
+  <img class="shot w85" src="img/06-acces-ouvert.png" alt="">
+  <div class="warn"><b>Notez ou envoyez le mot de passe tout de suite</b>
+    Il n'est plus affiché après la fermeture. S'il est perdu, on en donne simplement un nouveau (ci-dessous).
+  </div>
+  <h3>Mot de passe oublié, accès à couper</h3>
+  <ul>
+    <li><b class="lnk">Nouveau mot de passe</b> : donne un nouveau mot de passe au membre, à lui renvoyer par WhatsApp. L'ancien ne marche plus, son numéro ne change pas.</li>
+    <li><b class="lnk" style="color:#dc2626">Retirer</b> : bloque immédiatement son accès. <b class="lnk">Réactiver</b> le rétablit.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>5. Enregistrer un paiement</h2>
+  <p>Les paiements se font hors de l'appli (espèces, Wave, Orange Money). La trésorière <b>enregistre</b> ensuite chaque paiement reçu dans la page <b>Cotisations</b>.</p>
+  <img class="shot w85" src="img/07-saisie-cotisation.png" alt="">
+  <ol>
+    <li><b>Membre</b> : choisir la personne.</li>
+    <li><b>Type</b> et <b>Période</b> : par exemple « Mensuelle » et <b>2026-12</b> pour décembre 2026, « Annuelle » et <b>2026</b>, ou « Événementielle » et <b>AG-2026</b>.</li>
+    <li><b>Montant</b> : le montant dû, en CFA.</li>
+    <li><b>Statut</b> :
+      <ul>
+        <li><b>Payé</b> : tout est réglé ;</li>
+        <li><b>Partiel</b> : une partie seulement. Indiquer alors le <b>montant reçu</b> ;</li>
+        <li><b>Impayé</b> : rien n'est encore réglé.</li>
+      </ul>
+    </li>
+    <li><b>Méthode</b> (Espèces, Wave, Orange Money) et <b>date de réception</b>.</li>
+    <li><b>Note</b> : mettre la référence de la transaction Wave ou Orange Money. C'est utile en cas de contestation.</li>
+    <li><b class="btn">Enregistrer</b>.</li>
+  </ol>
+  <div class="tip"><b>Le membre a payé le reste ?</b>
+    Dans le tableau du point des cotisations, cliquez sur <b class="lnk">Marquer payé</b> sur sa ligne. Pour une erreur de saisie, utilisez <b class="lnk">Modifier</b>, ou <b class="lnk" style="color:#dc2626">Supprimer</b>.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>6. L'appel de cotisations</h2>
+  <p>En début de mois (ou d'année), l'appel crée <b>en une seule fois</b> la cotisation de tous les membres actifs, avec le statut « Impayé ». Ensuite, il suffit de marquer « payé » au fur et à mesure des paiements.</p>
+  <img class="shot w85" src="img/08-appel.png" alt="">
+  <ol>
+    <li>Page <b>Cotisations</b>, bloc <b>« Appel de cotisations »</b>.</li>
+    <li>Choisir le <b>type</b>, la <b>période</b> (ex. <b>2027-01</b>) et le <b>montant par membre</b>.</li>
+    <li>Cliquer sur <b class="btn">Lancer l'appel (6)</b> et confirmer. Le chiffre entre parenthèses est le nombre de membres concernés.</li>
+  </ol>
+  <div class="tip"><b>Pas de doublon</b>
+    Les membres qui ont déjà une cotisation de ce type pour cette période sont ignorés. On peut donc relancer l'appel sans risque, par exemple après avoir ajouté un nouveau membre.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>7. Le point des cotisations et le bilan</h2>
+  <p>En bas de la page <b>Cotisations</b>, choisissez une <b>période</b> (et un type si besoin) pour voir :</p>
+  <ul>
+    <li>le <b>total encaissé</b> et ce qu'il <b>reste à percevoir</b> ;</li>
+    <li>le nombre de membres <b>à jour</b> et le <b>taux de recouvrement</b> ;</li>
+    <li>la liste <b>« En retard »</b>, avec ce que chacun doit encore, et la liste <b>« À jour »</b> ;</li>
+    <li>le détail de chaque paiement, dont la colonne <b>« Enregistré par »</b>, qui indique qui a saisi le paiement.</li>
+  </ul>
+  <img class="shot w100" src="img/09-point.png" alt="">
+  <h3>Imprimer le bilan pour une assemblée</h3>
+  <p>Cliquer sur <b class="lnk">Imprimer le bilan</b>. Le bilan de la période affichée sort sans menu ni formulaires, avec le nom de l'association et la date. Pour obtenir un fichier à partager, choisissez l'imprimante <b>« Enregistrer au format PDF »</b>.</p>
+  <p><b class="lnk">Export CSV</b> télécharge le tableau pour l'ouvrir dans Excel.</p>
+</div>
+
+<div>
+  <h3 style="margin-top:6mm">Exemple de bilan imprimé</h3>
+  <img class="shot w85" src="img/10-bilan-imprime.png" alt="">
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>8. Relancer sur WhatsApp</h2>
+  <p>La page <b>WhatsApp</b> prépare un message personnalisé pour chaque destinataire. Les messages partent de <b>votre</b> WhatsApp, un par un : l'appli n'envoie rien toute seule.</p>
+  <img class="shot w85" src="img/11-whatsapp.png" alt="">
+  <ol>
+    <li>Écrire le message, ou cliquer sur <b class="lnk">Utiliser le modèle de relance</b>.</li>
+    <li>Ces codes sont remplacés pour chaque personne :
+      <ul>
+        <li><b>{prenom}</b> et <b>{nom}</b> : son prénom et son nom ;</li>
+        <li><b>{reste}</b> : ce qu'il lui reste à payer.</li>
+      </ul>
+    </li>
+    <li>Choisir les destinataires. Le bouton <b>« En retard de cotisation »</b> coche les membres qui ne sont pas à jour ce mois-ci.</li>
+    <li><b class="btn">Préparer les messages</b>, puis <b class="btn">Ouvrir le suivant</b> : WhatsApp s'ouvre avec le message prêt, il reste à appuyer sur Envoyer. Recommencer pour chaque personne.</li>
+  </ol>
+
+  <h2 style="margin-top:9mm">9. Annonces, événements, galerie</h2>
+  <ul>
+    <li><b>Annonces</b> : remplir « Nouvelle annonce », puis <b class="btn">Publier</b>. <b class="lnk">Épingler</b> garde une annonce importante en tête de liste et sur le tableau de bord.</li>
+    <li><b>Événements</b> : <b class="btn">+ Ajouter un événement</b> (titre, date, lieu, description, image).</li>
+    <li><b>Galerie</b> : <b>Ajouter une photo</b>, avec un nom d'album si vous voulez les regrouper (ex. « AG 2026 »).</li>
+  </ul>
+  <p>Tout ce qui est publié est visible par tous les membres connectés.</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>10. Ce que voient les membres</h2>
+  <div class="row">
+    <div style="flex:0 0 62mm"><img class="shot phone" src="img/14-espace-membre.png" alt=""></div>
+    <div>
+      <p>Un membre connecté arrive sur son espace personnel :</p>
+      <ul>
+        <li>sa fiche et son statut <b>« À jour »</b> ou <b>« Pas à jour »</b> ;</li>
+        <li>ce qu'il a <b>versé au total</b> et ce qu'il lui <b>reste à payer</b> ;</li>
+        <li>le <b>total de la caisse</b> de l'association (sans le détail des autres membres) ;</li>
+        <li>le détail de <b>ses</b> cotisations ;</li>
+        <li>les prochains événements et les annonces.</li>
+      </ul>
+      <p>Il voit aussi la liste des membres, avec un lien WhatsApp vers chacun, ainsi que les événements, les annonces et la galerie.</p>
+      <div class="tip"><b>Confidentialité</b>
+        Un membre ne voit jamais les cotisations des autres et ne peut rien modifier.
+      </div>
+      <p>Dans <b>Mon compte</b>, il peut changer son mot de passe. Conseillez-lui de le faire dès sa première connexion.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<div class="section">
+  <h2>11. Paramètres (président)</h2>
+  <p>Seul le président voit cette page.</p>
+  <img class="shot w85" src="img/12-parametres.png" alt="">
+  <ul>
+    <li><b>Nom</b>, <b>logo</b> et <b>couleurs</b> de l'association. Après un essai, le lien <b class="lnk">Remettre le logo d'origine</b> remet le logo de l'ADEG.</li>
+    <li><b>Méthodes de paiement</b>, séparées par une virgule : <b>Espèces, Wave, Orange Money</b>.</li>
+    <li><b>Indicatif par défaut</b> : <b>225</b>. Il est ajouté aux numéros tapés sans « + ».</li>
+    <li>Toujours cliquer sur <b class="btn">Enregistrer</b> en bas du bloc.</li>
+  </ul>
+</div>
+
+<div>
+  <h3 style="margin-top:6mm">Créer le compte d'un membre du bureau</h3>
+  <img class="shot w85" src="img/13-compte-bureau.png" alt="">
+  <ol>
+    <li>Remplir le <b>nom</b> et choisir le rôle <b>Bureau</b>.</li>
+    <li>Mettre son <b>email</b> ou, s'il n'en a pas, son <b>numéro de téléphone</b>.</li>
+    <li>Choisir un mot de passe provisoire, puis <b class="btn">Créer le compte</b>.</li>
+    <li>Lui transmettre ses identifiants et lui demander de changer son mot de passe dans <b>Mon compte</b>.</li>
+  </ol>
+  <p>Le bloc <b>« Comptes du bureau »</b>, en dessous, permet de <b class="lnk">Désactiver</b> un compte (par exemple à la fin d'un mandat) et de le <b class="lnk">Réactiver</b>. Il permet aussi de donner un <b class="lnk">Nouveau mot de passe</b> à un compte par téléphone. Pour un compte email, <b class="lnk">Réinitialiser le mot de passe</b> envoie un lien par email.</p>
+  <div class="warn"><b>Les comptes des membres ne se créent pas ici</b>
+    On les ouvre depuis la page Membres (partie 4).
+  </div>
+
+  <h2 style="margin-top:9mm">12. Questions fréquentes</h2>
+  <table>
+    <tr><th style="width:38%">Problème</th><th>Solution</th></tr>
+    <tr><td>Un membre a oublié son mot de passe.</td><td>Page Membres → <b>Nouveau mot de passe</b> sur sa ligne, puis <b>Envoyer par WhatsApp</b>.</td></tr>
+    <tr><td>« Aucun accès pour le numéro… »</td><td>Vérifier que son accès est ouvert (colonne « Accès appli ») et que le numéro de sa fiche est le bon, avec le bon pays. À l'étranger, il doit taper <b>+</b> et l'indicatif.</td></tr>
+    <tr><td>« Identifiant ou mot de passe incorrect »</td><td>Vérifier le mot de passe, en respectant les majuscules. Sinon, donner un nouveau mot de passe.</td></tr>
+    <tr><td>Un paiement a été saisi par erreur.</td><td>Page Cotisations : <b>Modifier</b> sur la ligne, ou <b>Supprimer</b>.</td></tr>
+    <tr><td>Je vois le compte de quelqu'un d'autre.</td><td>Une seule session par appareil : se déconnecter, puis se reconnecter avec son propre compte.</td></tr>
+    <tr><td>Une nouvelle version ne s'affiche pas.</td><td>Fermer complètement l'appli puis la rouvrir, ou rafraîchir la page.</td></tr>
+    <tr><td>Le logo ou le nom n'est plus le bon.</td><td>Paramètres : corriger le nom, ou <b>Remettre le logo d'origine</b>, puis <b>Enregistrer</b>.</td></tr>
+  </table>
+  <div class="tip"><b>Sécurité</b>
+    Ne communiquez jamais le mot de passe du président. En cas de départ d'un membre du bureau, désactivez son compte dans Paramètres.
+  </div>
+</div>
+
+</body>
+</html>
