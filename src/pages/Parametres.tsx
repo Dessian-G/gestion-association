@@ -42,10 +42,31 @@ export function Parametres() {
   const [savingBrand, setSavingBrand] = useState(false)
   const [brandMessage, setBrandMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
+  // Tant que le formulaire est en cours de modification, on ne l'écrase JAMAIS avec les données
+  // qui arrivent du serveur (sur un téléphone lent, la réponse pouvait arriver après la saisie et
+  // remettre les anciennes valeurs, enregistrées ensuite sans s'en rendre compte).
+  const [brandDirty, setBrandDirty] = useState(false)
   useEffect(() => {
+    if (brandDirty) return
     setBrandForm(brand)
     setPaymentText(brand.paymentMethods.join(', '))
-  }, [brand])
+  }, [brand, brandDirty])
+
+  function restoreDefaults() {
+    setBrandDirty(true)
+    setLogoFile(null)
+    setBrandMessage(null)
+    setBrandForm({
+      ...brandForm,
+      associationName: defaultBrand.associationName,
+      logoUrl: defaultBrand.logoUrl,
+      colors: { ...defaultBrand.colors },
+      currency: defaultBrand.currency,
+      paymentMethods: [...defaultBrand.paymentMethods],
+      defaultCountryCode: defaultBrand.defaultCountryCode,
+    })
+    setPaymentText(defaultBrand.paymentMethods.join(', '))
+  }
 
   const [newAccount, setNewAccount] = useState(emptyAccount)
   const [creating, setCreating] = useState(false)
@@ -68,6 +89,7 @@ export function Parametres() {
         defaultCountryCode: brandForm.defaultCountryCode.replace(/\D/g, ''),
       })
       setLogoFile(null)
+      setBrandDirty(false)
       setBrandMessage({ ok: true, text: 'Enregistré ✓' })
     } catch (err) {
       setBrandMessage({ ok: false, text: firebaseErrorMessage(err) })
@@ -152,8 +174,19 @@ Numéro de connexion : ${label}`)
       <h1 className="text-xl font-semibold text-gray-900">Paramètres</h1>
 
       <Card>
-        <h2 className="mb-4 text-sm font-semibold text-gray-900">Identité de l'association</h2>
-        <form onSubmit={handleBrandSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <h2 className="mb-1 text-sm font-semibold text-gray-900">Identité de l'association</h2>
+        <p className="mb-4 text-xs text-gray-500">
+          <button type="button" className="text-primary hover:underline" onClick={restoreDefaults}>
+            Remettre les réglages d'origine
+          </button>{' '}
+          ({defaultBrand.associationName.split(/[:—–-]/)[0].trim()} : nom, logo, couleurs, devise, moyens de paiement), puis
+          Enregistrer.
+        </p>
+        <form
+          onSubmit={handleBrandSubmit}
+          onChange={() => setBrandDirty(true)}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
           <div className="sm:col-span-2">
             <Label htmlFor="p-nom">Nom de l'association</Label>
             <Input
@@ -186,7 +219,10 @@ Numéro de connexion : ${label}`)
                 <button
                   type="button"
                   className="text-sm text-red-600 hover:underline"
-                  onClick={() => setBrandForm({ ...brandForm, logoUrl: '' })}
+                  onClick={() => {
+                    setBrandDirty(true)
+                    setBrandForm({ ...brandForm, logoUrl: '' })
+                  }}
                 >
                   Retirer
                 </button>
@@ -196,6 +232,7 @@ Numéro de connexion : ${label}`)
                   type="button"
                   className="text-sm text-primary hover:underline"
                   onClick={() => {
+                    setBrandDirty(true)
                     setLogoFile(null)
                     setBrandForm({ ...brandForm, logoUrl: defaultBrand.logoUrl })
                   }}

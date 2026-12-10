@@ -100,6 +100,40 @@ await page.click("button:has-text(\"Remettre le logo d'origine\")")
 await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
 check("logo d'origine remis", (await page.locator('aside img').count()) === 1 && (await logoMenu().getAttribute('src')) === '/logo.jpg')
 
+// Bug du 2026-12-09 : une mise à jour arrivant du serveur pendant la saisie écrasait le formulaire
+// (sur téléphone lent), et « Enregistrer » renvoyait les anciennes valeurs (Zelle, anciennes couleurs).
+{
+  const settingsUrl = `${FS_EMU}/v1/projects/${PROJECT}/databases/(default)/documents/settings/config`
+  const ancien = (whatsapp) => ({
+    fields: {
+      associationName: { stringValue: 'ADEG :Association Des Enfants Guiro' },
+      logoUrl: { stringValue: '/logo.jpg' },
+      colors: { mapValue: { fields: { primary: { stringValue: '#0F766E' }, secondary: { stringValue: '#F59E0B' } } } },
+      currency: { stringValue: 'XOF' },
+      locale: { stringValue: 'fr' },
+      paymentMethods: { arrayValue: { values: [{ stringValue: 'Espèces' }, { stringValue: 'Zelle' }] } },
+      defaultCountryCode: { stringValue: '225' },
+      contact: { mapValue: { fields: { email: { stringValue: '' }, whatsapp: { stringValue: whatsapp } } } },
+    },
+  })
+  const ecrire = (whatsapp) => emu(settingsUrl, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify(ancien(whatsapp)) })
+  await ecrire('')
+  await page.goto(BASE + '/parametres'); await page.waitForTimeout(1500)
+  await page.fill('#p-pay', 'Espèces, Wave, Orange Money')
+  await ecrire('0102030405') // réponse tardive du serveur pendant la saisie
+  await page.waitForTimeout(1500)
+  check('saisie en cours non écrasée par le serveur', (await page.inputValue('#p-pay')) === 'Espèces, Wave, Orange Money', await page.inputValue('#p-pay'))
+  await page.click("button:has-text(\"Remettre les réglages d'origine\")")
+  await page.locator('form').first().locator('button[type=submit]').click(); await page.waitForTimeout(2000)
+  const f = (await emu(settingsUrl, { headers: { Authorization: 'Bearer owner' } })).fields
+  const pay = f.paymentMethods.arrayValue.values.map((v) => v.stringValue).join(', ')
+  check('réglages d’origine enregistrés (Wave, Orange Money, vert ADEG)',
+    pay === 'Espèces, Wave, Orange Money' && f.colors.mapValue.fields.primary.stringValue === '#175818' &&
+    f.associationName.stringValue === 'ADEG : Association Des Enfants Guiro', `${pay} | ${f.colors.mapValue.fields.primary.stringValue} | ${f.associationName.stringValue}`)
+  await page.reload(); await page.waitForTimeout(2000)
+  check('après rafraîchissement : Wave et Orange Money affichés', (await page.inputValue('#p-pay')) === 'Espèces, Wave, Orange Money')
+}
+
 async function addMember(prenom, nom, code, tel) {
   await page.goto(BASE + '/membres'); await page.waitForTimeout(1200)
   await page.click('text=+ Ajouter un membre')
