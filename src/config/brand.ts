@@ -7,7 +7,7 @@ export const brand: BrandConfig = {
   colors: { primary: '#175818', secondary: '#F27E0D' },
   currency: 'XOF',
   locale: 'fr',
-  paymentMethods: ['Espèces', 'Wave'],
+  paymentMethods: ['Espèces', 'Wave', 'Orange Money'],
   // Indicatif ajouté aux numéros saisis sans "+" ni "00" (1 = USA/Canada, 225 = Côte d'Ivoire…)
   defaultCountryCode: '225',
   contact: { email: '', whatsapp: '' },
