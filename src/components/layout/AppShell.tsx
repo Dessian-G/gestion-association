@@ -4,6 +4,7 @@ import { useBrand } from '../../contexts/BrandContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useOnline } from '../../hooks/useOnline'
 import { BrandMark } from './BrandMark'
+import { Copyright } from './Copyright'
 import { navItems } from '../../config/navigation'
 
 const roleLabels: Record<string, string> = {
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             Déconnexion
           </button>
+          <Copyright className="mt-3" />
         </div>
       </aside>
 
@@ -95,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main className="p-4 md:p-6 print:p-0">{children}</main>
+        <Copyright className="no-print pb-6 text-center md:hidden" />
       </div>
     </div>
   )

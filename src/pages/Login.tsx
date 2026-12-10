@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Label } from '../components/ui/Input'
 import { Card } from '../components/ui/Card'
 import { BrandMark } from '../components/layout/BrandMark'
+import { Copyright } from '../components/layout/Copyright'
 import { firebaseErrorMessage } from '../lib/firebaseErrors'
 import { isPhoneLoginEmail, resolvePhoneLogin } from '../lib/accounts'
 import { buildPhone, displayPhone } from '../lib/countries'
@@ -56,7 +57,7 @@ export function Login() {
   const deniedLabel = user?.email && !isPhoneLoginEmail(user.email) ? user.email : 'connecté'
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 px-4">
       <Card className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandMark size={112} />
@@ -112,6 +113,7 @@ export function Login() {
           </p>
         </form>
       </Card>
+      <Copyright />
     </div>
   )
 }
